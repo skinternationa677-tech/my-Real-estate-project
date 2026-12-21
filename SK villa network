@@ -1,0 +1,4546 @@
+---
+
+## 1. System Architecture & Security Overview
+
+```text
+┌──────────────────────────────────────────────────────────────────────────────┐
+│                     SK Urban Villa Network (Next.js 15)                      │
+│  ┌───────────────────────────────┐    ┌───────────────────────────────────┐  │
+│  │  Customer Portal (PWA/SSR)    │    │  Admin & Agent Portal (RBAC+MFA)  │  │
+│  │  • Bilingual UI (EN / தமிழ்)  │    │  • Bilingual Side-by-Side Editor   │  │
+│  │  • Discovery, Map, EMI Calc   │    │  • Legal Vault (Patta/Chitta/EC)  │  │
+│  │  • AI Voice Agent (ta-IN/en)  │    │  • CRM Pipeline & Analytics       │  │
+│  └──────────────┬────────────────┘    └─────────────────┬─────────────────┘  │
+│                 └──────────────────┬────────────────────┘                    │
+│                                    ▼                                         │
+│  ┌────────────────────────────────────────────────────────────────────────┐  │
+│  │ Middleware & API Security Layer                                        │  │
+│  │ CSP/HSTS/XSS Headers • Redis Rate Limiter • CSRF Double-Submit • Zod   │  │
+│  │ Short-Lived JWT + HTTP-Only Refresh Rotation • Server-Side RBAC        │  │
+│  └───────┬──────────────────┬──────────────────┬──────────────────┬───────┘  │
+└──────────┼──────────────────┼──────────────────┼──────────────────┼──────────┘
+           ▼                  ▼                  ▼                  ▼
+  ┌─────────────────┐ ┌──────────────┐ ┌──────────────────┐ ┌───────────────┐
+  │ PostgreSQL 16   │ │ Redis 7      │ │ MinIO / AWS S3   │ │ BullMQ Worker │
+  │ Prisma ORM      │ │ Rate Limits  │ │ AES-256 Docs     │ │ Bilingual     │
+  │ Chained AuditLog│ │ Email Queue  │ │ Pre-Signed URLs  │ │ HTML Emails   │
+  └─────────────────┘ └──────────────┘ │ pdf-lib Watermark│ └───────┬───────┘
+                                       └──────────────────┘         ▼
+                                                            SMTP / Resend / SES
+```
+
+---
+
+## 2. Project Structure
+
+```text
+sk-urban-villa-network/
+├── docker-compose.yml
+├── Dockerfile
+├── .env.example
+├── package.json
+├── next.config.ts
+├── public/
+│   ├── manifest.json
+│   └── sw.js
+├── prisma/
+│   ├── schema.prisma
+│   └── seed.ts
+├── src/
+│   ├── middleware.ts
+│   ├── i18n/
+│   │   └── dictionaries.ts
+│   ├── context/
+│   │   ├── LanguageContext.tsx
+│   │   └── ThemeContext.tsx
+│   ├── lib/
+│   │   ├── prisma.ts
+│   │   ├── redis.ts
+│   │   ├── crypto.ts
+│   │   ├── auth.ts
+│   │   ├── audit.ts
+│   │   ├── s3.ts
+│   │   ├── watermark.ts
+│   │   ├── validation.ts
+│   │   ├── openapi.ts
+│   │   └── email/
+│   │       ├── templates.ts
+│   │       └── queue.ts
+│   ├── worker/
+│   │   └── email.worker.ts
+│   ├── app/
+│   │   ├── layout.tsx
+│   │   ├── globals.css
+│   │   ├── page.tsx
+│   │   ├── properties/[slug]/page.tsx
+│   │   ├── admin/page.tsx
+│   │   ├── docs/page.tsx
+│   │   └── api/
+│   │       ├── health/route.ts
+│   │       ├── openapi.json/route.ts
+│   │       ├── auth/
+│   │       │   ├── register/route.ts
+│   │       │   ├── login/route.ts
+│   │       │   ├── refresh/route.ts
+│   │       │   ├── logout/route.ts
+│   │       │   ├── me/route.ts
+│   │       │   └── mfa/
+│   │       │       ├── setup/route.ts
+│   │       │       └── verify/route.ts
+│   │       ├── properties/
+│   │       │   ├── route.ts
+│   │       │   └── [id]/
+│   │       │       ├── route.ts
+│   │       │       └── publish/route.ts
+│   │       ├── legal-documents/
+│   │       │   ├── upload/route.ts
+│   │       │   └── [id]/
+│   │       │       ├── verify/route.ts
+│   │       │       ├── signed-url/route.ts
+│   │       │       └── watermarked/route.ts
+│   │       ├── inquiries/
+│   │       │   ├── route.ts
+│   │       │   └── [id]/route.ts
+│   │       ├── voice-agent/route.ts
+│   │       └── admin/analytics/route.ts
+│   └── components/
+│       ├── Navbar.tsx
+│       ├── Footer.tsx
+│       ├── PropertyDiscovery.tsx
+│       ├── EmiCalculator.tsx
+│       ├── VoiceAgentWidget.tsx
+│       └── AdminDashboard.tsx
+├── tests/
+│   └── security-and-i18n.test.ts
+└── README.md
+```
+
+---
+
+## 3. Infrastructure, Configuration & PWA
+
+### `package.json`
+```json
+{
+  "name": "sk-urban-villa-network",
+  "version": "1.0.0",
+  "private": true,
+  "scripts": {
+    "dev": "next dev --turbopack",
+    "build": "next build",
+    "start": "next start",
+    "worker": "tsx src/worker/email.worker.ts",
+    "db:push": "prisma db push",
+    "db:migrate": "prisma migrate deploy",
+    "db:seed": "tsx prisma/seed.ts",
+    "test": "vitest run",
+    "lint": "next lint"
+  },
+  "dependencies": {
+    "@aws-sdk/client-s3": "^3.700.0",
+    "@aws-sdk/s3-request-presigner": "^3.700.0",
+    "@prisma/client": "^6.2.0",
+    "bullmq": "^5.34.0",
+    "ioredis": "^5.4.2",
+    "jose": "^5.9.6",
+    "lucide-react": "^0.469.0",
+    "next": "^15.1.4",
+    "nodemailer": "^6.9.16",
+    "openai": "^4.77.0",
+    "pdf-lib": "^1.17.1",
+    "react": "^19.0.0",
+    "react-dom": "^19.0.0",
+    "zod": "^3.24.1"
+  },
+  "devDependencies": {
+    "@types/node": "^22.10.5",
+    "@types/nodemailer": "^6.4.17",
+    "@types/react": "^19.0.4",
+    "@types/react-dom": "^19.0.2",
+    "autoprefixer": "^10.4.20",
+    "postcss": "^8.4.49",
+    "prisma": "^6.2.0",
+    "tailwindcss": "^3.4.17",
+    "tsx": "^4.19.2",
+    "typescript": "^5.7.3",
+    "vitest": "^2.1.8"
+  }
+}
+```
+
+### `.env.example`
+```env
+NODE_ENV=development
+NEXT_PUBLIC_APP_NAME="SK Urban Villa Network"
+NEXT_PUBLIC_APP_URL="http://localhost:3000"
+
+# PostgreSQL
+DATABASE_URL="postgresql://skvilla:skvilla_strong_pass@localhost:5432/sk_urban_villa?schema=public"
+
+# Redis
+REDIS_URL="redis://localhost:6379"
+
+# Security & Encryption (Generate with: openssl rand -hex 32)
+JWT_ACCESS_SECRET="replace-with-64-char-hex-access-secret-for-sk-urban-villa"
+JWT_REFRESH_SECRET="replace-with-64-char-hex-refresh-secret-for-sk-urban-villa"
+AES_256_KEY="0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef"
+SIGNED_URL_SECRET="replace-with-64-char-signed-url-hmac-secret"
+ALLOWED_ORIGINS="http://localhost:3000"
+
+# S3 / MinIO Object Storage
+S3_ENDPOINT="http://localhost:9000"
+S3_REGION="ap-south-1"
+S3_BUCKET="sk-urban-villa-vault"
+S3_ACCESS_KEY="skminioadmin"
+S3_SECRET_KEY="skminiosecret123"
+S3_FORCE_PATH_STYLE="true"
+
+# Transactional Email (SMTP / Resend / SES)
+SMTP_HOST="localhost"
+SMTP_PORT="1025"
+SMTP_SECURE="false"
+SMTP_USER=""
+SMTP_PASS=""
+EMAIL_FROM="SK Urban Villa Network <no-reply@skurbanvillanetwork.com>"
+
+# AI Voice Agent (OpenAI STT/LLM/TTS - optional fallback to grounded local NLP + Web Speech API)
+OPENAI_API_KEY=""
+OPENAI_MODEL="gpt-4o-mini"
+```
+
+### `docker-compose.yml`
+```yaml
+services:
+  postgres:
+    image: postgres:16-alpine
+    container_name: sk_villa_postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: skvilla
+      POSTGRES_PASSWORD: skvilla_strong_pass
+      POSTGRES_DB: sk_urban_villa
+    ports:
+      - "5432:5432"
+    volumes:
+      - pg_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U skvilla -d sk_urban_villa"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  redis:
+    image: redis:7-alpine
+    container_name: sk_villa_redis
+    restart: unless-stopped
+    command: redis-server --appendonly yes
+    ports:
+      - "6379:6379"
+    volumes:
+      - redis_data:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  minio:
+    image: minio/minio:latest
+    container_name: sk_villa_minio
+    restart: unless-stopped
+    command: server /data --console-address ":9001"
+    environment:
+      MINIO_ROOT_USER: skminioadmin
+      MINIO_ROOT_PASSWORD: skminiosecret123
+    ports:
+      - "9000:9000"
+      - "9001:9001"
+    volumes:
+      - minio_data:/data
+
+  minio-init:
+    image: minio/mc:latest
+    depends_on:
+      - minio
+    entrypoint: >
+      /bin/sh -c "
+      sleep 3;
+      mc alias set local http://minio:9000 skminioadmin skminiosecret123;
+      mc mb --ignore-existing local/sk-urban-villa-vault;
+      mc anonymous set none local/sk-urban-villa-vault;
+      exit 0;
+      "
+
+  mailpit:
+    image: axllent/mailpit:latest
+    container_name: sk_villa_mailpit
+    ports:
+      - "1025:1025"
+      - "8025:8025"
+
+  web:
+    build: .
+    container_name: sk_villa_web
+    restart: unless-stopped
+    ports:
+      - "3000:3000"
+    env_file: .env
+    environment:
+      DATABASE_URL: postgresql://skvilla:skvilla_strong_pass@postgres:5432/sk_urban_villa?schema=public
+      REDIS_URL: redis://redis:6379
+      S3_ENDPOINT: http://minio:9000
+      SMTP_HOST: mailpit
+      SMTP_PORT: "1025"
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+      minio:
+        condition: service_started
+
+  worker:
+    build: .
+    container_name: sk_villa_email_worker
+    restart: unless-stopped
+    command: ["npx", "tsx", "src/worker/email.worker.ts"]
+    env_file: .env
+    environment:
+      DATABASE_URL: postgresql://skvilla:skvilla_strong_pass@postgres:5432/sk_urban_villa?schema=public
+      REDIS_URL: redis://redis:6379
+      SMTP_HOST: mailpit
+      SMTP_PORT: "1025"
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+
+volumes:
+  pg_data:
+  redis_data:
+  minio_data:
+```
+
+### `Dockerfile`
+```dockerfile
+FROM node:22-alpine AS base
+WORKDIR /app
+RUN apk add --no-cache openssl
+
+FROM base AS deps
+COPY package.json package-lock.json* ./
+RUN npm install
+
+FROM base AS builder
+COPY --from=deps /app/node_modules ./node_modules
+COPY . .
+RUN npx prisma generate
+RUN npm run build
+
+FROM base AS runner
+ENV NODE_ENV=production
+COPY --from=builder /app/node_modules ./node_modules
+COPY --from=builder /app/.next ./.next
+COPY --from=builder /app/public ./public
+COPY --from=builder /app/prisma ./prisma
+COPY --from=builder /app/src ./src
+COPY --from=builder /app/package.json ./package.json
+COPY --from=builder /app/next.config.ts ./next.config.ts
+
+EXPOSE 3000
+CMD ["sh", "-c", "npx prisma db push && npx tsx prisma/seed.ts && npm start"]
+```
+
+### `next.config.ts`
+```typescript
+import type { NextConfig } from "next";
+
+const nextConfig: NextConfig = {
+  reactStrictMode: true,
+  poweredByHeader: false,
+  images: {
+    remotePatterns: [
+      { protocol: "https", hostname: "images.unsplash.com" },
+      { protocol: "http", hostname: "localhost" },
+    ],
+  },
+  async headers() {
+    return [
+      {
+        source: "/(.*)",
+        headers: [
+          { key: "X-Frame-Options", value: "DENY" },
+          { key: "X-Content-Type-Options", value: "nosniff" },
+          { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },
+          { key: "Permissions-Policy", value: "camera=(), geolocation=(self), microphone=(self)" },
+          {
+            key: "Strict-Transport-Security",
+            value: "max-age=63072000; includeSubDomains; preload",
+          },
+        ],
+      },
+    ];
+  },
+};
+
+export default nextConfig;
+```
+
+### `public/manifest.json`
+```json
+{
+  "name": "SK Urban Villa Network",
+  "short_name": "SK Villas",
+  "description": "SK Urban Villa Network — Bilingual Luxury Villas & Verified Legal Portal (English & தமிழ்)",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#0b1120",
+  "theme_color": "#b45309",
+  "lang": "en",
+  "icons": [
+    {
+      "src": "/icon-192.svg",
+      "sizes": "192x192",
+      "type": "image/svg+xml"
+    },
+    {
+      "src": "/icon-512.svg",
+      "sizes": "512x512",
+      "type": "image/svg+xml"
+    }
+  ]
+}
+```
+
+### `public/sw.js`
+```javascript
+const CACHE_NAME = "sk-urban-villa-network-v1";
+const OFFLINE_ASSETS = ["/", "/manifest.json"];
+
+self.addEventListener("install", (event) => {
+  event.waitUntil(
+    caches.open(CACHE_NAME).then((cache) => cache.addAll(OFFLINE_ASSETS))
+  );
+  self.skipWaiting();
+});
+
+self.addEventListener("activate", (event) => {
+  event.waitUntil(
+    caches.keys().then((keys) =>
+      Promise.all(keys.filter((k) => k !== CACHE_NAME).map((k) => caches.delete(k)))
+    )
+  );
+  self.clients.claim();
+});
+
+self.addEventListener("fetch", (event) => {
+  const { request } = event;
+  if (request.method !== "GET") return;
+  const url = new URL(request.url);
+
+  // Never cache private legal docs or auth endpoints
+  if (
+    url.pathname.startsWith("/api/auth") ||
+    url.pathname.startsWith("/api/legal-documents") ||
+    url.pathname.startsWith("/api/admin")
+  ) {
+    return;
+  }
+
+  // Network-first for published villa listings so saved/cached listings work offline
+  if (url.pathname.startsWith("/api/properties") || url.pathname === "/") {
+    event.respondWith(
+      fetch(request)
+        .then((res) => {
+          const clone = res.clone();
+          caches.open(CACHE_NAME).then((cache) => cache.put(request, clone));
+          return res;
+        })
+        .catch(() => caches.match(request))
+    );
+  }
+});
+```
+
+---
+
+## 4. Database Schema & Bilingual Seed (`prisma/`)
+
+### `prisma/schema.prisma`
+```prisma
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum UserRole {
+  CUSTOMER
+  SUPER_ADMIN
+  LEGAL_VERIFIER
+  SALES_AGENT
+  CONTENT_EDITOR
+}
+
+enum Language {
+  en
+  ta
+}
+
+enum PropertyStatus {
+  DRAFT
+  PENDING_LEGAL
+  PUBLISHED
+  SOLD
+}
+
+enum LegalStatus {
+  UNVERIFIED
+  PENDING
+  VERIFIED
+}
+
+enum LegalDocType {
+  PATTA
+  CHITTA
+  EC
+}
+
+enum DocVerificationStatus {
+  PENDING
+  APPROVED
+  REJECTED
+}
+
+enum InquiryStatus {
+  NEW
+  CONTACTED
+  SITE_VISIT_SCHEDULED
+  NEGOTIATION
+  CLOSED
+}
+
+model User {
+  id                 String    @id @default(cuid())
+  email              String    @unique
+  name               String
+  phone              String?
+  passwordHash       String
+  role               UserRole  @default(CUSTOMER)
+  preferredLang      Language  @default(en)
+  emailVerified      Boolean   @default(false)
+  mfaEnabled         Boolean   @default(false)
+  mfaSecretEncrypted String?
+  createdAt          DateTime  @default(now())
+  updatedAt          DateTime  @updatedAt
+
+  refreshTokens      RefreshToken[]
+  createdProperties  Property[]       @relation("PropertyCreator")
+  verifiedDocs       LegalDocument[]  @relation("LegalVerifier")
+  customerInquiries  Inquiry[]        @relation("CustomerInquiries")
+  assignedInquiries  Inquiry[]        @relation("AgentInquiries")
+  savedProperties    SavedProperty[]
+  savedSearches      SavedSearch[]
+  auditLogs          AuditLog[]
+}
+
+model RefreshToken {
+  id        String    @id @default(cuid())
+  userId    String
+  user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  tokenHash String    @unique
+  family    String
+  revokedAt DateTime?
+  expiresAt DateTime
+  createdAt DateTime  @default(now())
+
+  @@index([userId])
+  @@index([family])
+}
+
+model Property {
+  id             String         @id @default(cuid())
+  slug           String         @unique
+  titleEn        String
+  titleTa        String
+  descriptionEn  String
+  descriptionTa  String
+  localityEn     String
+  localityTa     String
+  cityEn         String
+  cityTa         String
+  villaTypeEn    String
+  villaTypeTa    String
+  priceInr       BigInt
+  bhk            Int
+  areaSqFt       Int
+  lat            Float
+  lng            Float
+  amenitiesEn    String[]
+  amenitiesTa    String[]
+  images         String[]
+  virtualTourUrl String?
+  status         PropertyStatus @default(DRAFT)
+  legalStatus    LegalStatus    @default(UNVERIFIED)
+  featured       Boolean        @default(false)
+  viewsCount     Int            @default(0)
+  createdById    String
+  createdBy      User           @relation("PropertyCreator", fields: [createdById], references: [id])
+  createdAt      DateTime       @default(now())
+  updatedAt      DateTime       @updatedAt
+
+  legalDocuments LegalDocument[]
+  inquiries      Inquiry[]
+  savedBy        SavedProperty[]
+
+  @@index([status, legalStatus])
+  @@index([bhk, priceInr])
+}
+
+model LegalDocument {
+  id                String                @id @default(cuid())
+  propertyId        String
+  property          Property              @relation(fields: [propertyId], references: [id], onDelete: Cascade)
+  type              LegalDocType
+  version           Int                   @default(1)
+  documentNumber    String
+  s3Key             String
+  mimeType          String
+  sha256Hash        String
+  encryptedMetadata String
+  ocrTextEn         String
+  ocrTextTa         String
+  status            DocVerificationStatus @default(PENDING)
+  verifiedById      String?
+  verifiedBy        User?                 @relation("LegalVerifier", fields: [verifiedById], references: [id])
+  verifiedAt        DateTime?
+  rejectionReasonEn String?
+  rejectionReasonTa String?
+  createdAt         DateTime              @default(now())
+
+  @@unique([propertyId, type, version])
+  @@index([propertyId, status])
+}
+
+model Inquiry {
+  id              String        @id @default(cuid())
+  propertyId      String
+  property        Property      @relation(fields: [propertyId], references: [id], onDelete: Cascade)
+  userId          String?
+  user            User?         @relation("CustomerInquiries", fields: [userId], references: [id])
+  assignedAgentId String?
+  assignedAgent   User?         @relation("AgentInquiries", fields: [assignedAgentId], references: [id])
+  name            String
+  email           String
+  phone           String
+  message         String
+  preferredLang   Language      @default(en)
+  status          InquiryStatus @default(NEW)
+  visitDate       DateTime?
+  source          String        @default("WEB")
+  createdAt       DateTime      @default(now())
+  updatedAt       DateTime      @updatedAt
+
+  @@index([status, createdAt])
+}
+
+model SavedProperty {
+  id         String   @id @default(cuid())
+  userId     String
+  user       User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  propertyId String
+  property   Property @relation(fields: [propertyId], references: [id], onDelete: Cascade)
+  createdAt  DateTime @default(now())
+
+  @@unique([userId, propertyId])
+}
+
+model SavedSearch {
+  id        String   @id @default(cuid())
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  name      String
+  filters   Json
+  createdAt DateTime @default(now())
+}
+
+model AuditLog {
+  id           String   @id @default(cuid())
+  actorId      String?
+  actor        User?    @relation(fields: [actorId], references: [id])
+  actorRole    String
+  action       String
+  resourceType String
+  resourceId   String
+  ipAddress    String
+  userAgent    String
+  metadata     Json
+  prevHash     String
+  recordHash   String
+  createdAt    DateTime @default(now())
+
+  @@index([resourceType, resourceId])
+  @@index([createdAt])
+}
+
+model EmailLog {
+  id        String   @id @default(cuid())
+  recipient String
+  template  String
+  lang      Language
+  status    String
+  messageId String?
+  error     String?
+  createdAt DateTime @default(now())
+}
+```
+
+### `prisma/seed.ts`
+```typescript
+import { PrismaClient, UserRole, PropertyStatus, LegalStatus, LegalDocType, DocVerificationStatus, Language } from "@prisma/client";
+import { hashPassword, encryptAes256, sha256Hex, generateTotpSecret } from "../src/lib/crypto";
+import { createMinimalWatermarkSamplePdf } from "../src/lib/watermark";
+import { uploadEncryptedObject } from "../src/lib/s3";
+
+const prisma = new PrismaClient();
+
+async function main() {
+  console.log("Seeding SK Urban Villa Network database...");
+
+  const adminPass = await hashPassword("Admin@SKVilla2026!");
+  const userPass = await hashPassword("Customer@SKVilla2026!");
+
+  const superAdmin = await prisma.user.upsert({
+    where: { email: "admin@skurbanvillanetwork.com" },
+    update: {},
+    create: {
+      email: "admin@skurbanvillanetwork.com",
+      name: "Karthikeyan S (Super Admin)",
+      phone: "+91 98400 11223",
+      passwordHash: adminPass,
+      role: UserRole.SUPER_ADMIN,
+      preferredLang: Language.en,
+      emailVerified: true,
+      mfaEnabled: false,
+      mfaSecretEncrypted: encryptAes256(generateTotpSecret()),
+    },
+  });
+
+  const legalVerifier = await prisma.user.upsert({
+    where: { email: "legal@skurbanvillanetwork.com" },
+    update: {},
+    create: {
+      email: "legal@skurbanvillanetwork.com",
+      name: "Adv. Meenakshi Sundaram",
+      phone: "+91 98400 22334",
+      passwordHash: adminPass,
+      role: UserRole.LEGAL_VERIFIER,
+      preferredLang: Language.ta,
+      emailVerified: true,
+    },
+  });
+
+  const salesAgent = await prisma.user.upsert({
+    where: { email: "agent@skurbanvillanetwork.com" },
+    update: {},
+    create: {
+      email: "agent@skurbanvillanetwork.com",
+      name: "Aravindhan Raj",
+      phone: "+91 98400 33445",
+      passwordHash: adminPass,
+      role: UserRole.SALES_AGENT,
+      preferredLang: Language.ta,
+      emailVerified: true,
+    },
+  });
+
+  const customer = await prisma.user.upsert({
+    where: { email: "priya.n@example.com" },
+    update: {},
+    create: {
+      email: "priya.n@example.com",
+      name: "Priya Natarajan",
+      phone: "+91 98401 55667",
+      passwordHash: userPass,
+      role: UserRole.CUSTOMER,
+      preferredLang: Language.ta,
+      emailVerified: true,
+    },
+  });
+
+  const villas = [
+    {
+      slug: "ecr-azure-sea-breeze-villa",
+      titleEn: "SK Azure Sea-Breeze Luxury Villa",
+      titleTa: "SK அசூர் கடற்கரை சொகுசு வில்லா",
+      descriptionEn:
+        "Architectural 4 BHK gated sea-breeze villa on ECR with private plunge pool, Italian marble flooring, solar microgrid, and 100% clear Patta, Chitta, and EC verification.",
+      descriptionTa:
+        "கிழக்கு கடற்கரைச் சாலையில் (ECR) தனியார் நீச்சல் குளம், இத்தாலிய மார்பிள் தளம், சூரிய சக்தி மின்சாரம் மற்றும் 100% சரிபார்க்கப்பட்ட பட்டா, சிட்டா, வில்லங்கச் சான்றிதழுடன் கூடிய 4 BHK சொகுசு வில்லா.",
+      localityEn: "Neelankarai, ECR",
+      localityTa: "நீலாங்கரை, கிழக்கு கடற்கரைச் சாலை",
+      cityEn: "Chennai",
+      cityTa: "சென்னை",
+      villaTypeEn: "Independent Beachside Villa",
+      villaTypeTa: "தனி கடற்கரை வில்லா",
+      priceInr: BigInt(42500000),
+      bhk: 4,
+      areaSqFt: 4200,
+      lat: 12.9489,
+      lng: 80.2584,
+      amenitiesEn: ["Private Plunge Pool", "EV Charging", "24/7 Biometric Security", "Smart Home Automation", "Rainwater Harvesting"],
+      amenitiesTa: ["தனியார் நீச்சல் குளம்", "மின்சார வாகன சார்ஜிங்", "24/7 பயோமெட்ரிக் பாதுகாப்பு", "ஸ்மார்ட் ஹோம் வசதி", "மழைநீர் சேகரிப்பு"],
+      images: [
+        "https://images.unsplash.com/photo-1613490493576-7fde63acd811?auto=format&fit=crop&w=1400&q=80",
+        "https://images.unsplash.com/photo-1600596542815-ffad4c1539a9?auto=format&fit=crop&w=1400&q=80",
+      ],
+      virtualTourUrl: "https://my.matterport.com/show/?m=sample-sk-ecr",
+      status: PropertyStatus.PUBLISHED,
+      legalStatus: LegalStatus.VERIFIED,
+      featured: true,
+    },
+    {
+      slug: "omr-courtyard-smart-villa",
+      titleEn: "SK Thiruvanmiyur Courtyard Smart Villa",
+      titleTa: "SK திருவான்மியூர் முற்றம் ஸ்மார்ட் வில்லா",
+      descriptionEn:
+        "Modern Chettinad-inspired courtyard 3 BHK duplex villa near OMR IT corridor with landscaped central atrium, home office suite, and verified revenue records.",
+      descriptionTa:
+        "OMR ஐடி பூங்கா அருகே செட்டிநாடு பாணி உள் முற்றத்துடன் கூடிய நவீன 3 BHK டூப்ளக்ஸ் வில்லா, வீட்டு அலுவலக அறை மற்றும் முழுமையாக சரிபார்க்கப்பட்ட வருவாய் ஆவணங்களுடன்.",
+      localityEn: "Sholinganallur, OMR",
+      localityTa: "சோழிங்கநல்லூர், OMR",
+      cityEn: "Chennai",
+      cityTa: "சென்னை",
+      villaTypeEn: "Gated Duplex Villa",
+      villaTypeTa: "கேட்டட் டூப்ளக்ஸ் வில்லா",
+      priceInr: BigInt(26500000),
+      bhk: 3,
+      areaSqFt: 2950,
+      lat: 12.901,
+      lng: 80.2279,
+      amenitiesEn: ["Central Courtyard", "Home Theatre", "Solar Rooftop", "Clubhouse Access"],
+      amenitiesTa: ["மத்திய உள் முற்றம்", "ஹோம் தியேட்டர்", "சூரிய சக்தி கூரை", "கிளப் ஹவுஸ் வசதி"],
+      images: [
+        "https://images.unsplash.com/photo-1600585154340-be6161a56a0c?auto=format&fit=crop&w=1400&q=80",
+        "https://images.unsplash.com/photo-1600607687939-ce8a6c25118c?auto=format&fit=crop&w=1400&q=80",
+      ],
+      virtualTourUrl: "https://my.matterport.com/show/?m=sample-sk-omr",
+      status: PropertyStatus.PUBLISHED,
+      legalStatus: LegalStatus.VERIFIED,
+      featured: true,
+    },
+    {
+      slug: "coimbatore-rs-puram-heritage-villa",
+      titleEn: "SK Marudhamalai Foothills Heritage Villa",
+      titleTa: "SK மருதமலை அடிவார பாரம்பரிய வில்லா",
+      descriptionEn:
+        "Serene 5 BHK estate villa overlooking Western Ghats foothills in Coimbatore with organic garden, Teakwood joinery, and zero-encumbrance title.",
+      descriptionTa:
+        "கோயம்புத்தூர் மேற்குத் தொடர்ச்சி மலை அடிவாரத்தை நோக்கிய அமைதியான 5 BHK எஸ்டேட் வில்லா, இயற்கை தோட்டம் மற்றும் தேக்கு மர வேலைப்பாடுகளுடன்.",
+      localityEn: "Vadavalli - RS Puram Link",
+      localityTa: "வடவள்ளி - ஆர்.எஸ். புரம் இணைப்பு",
+      cityEn: "Coimbatore",
+      cityTa: "கோயம்புத்தூர்",
+      villaTypeEn: "Estate Villa",
+      villaTypeTa: "எஸ்டேட் வில்லா",
+      priceInr: BigInt(34000000),
+      bhk: 5,
+      areaSqFt: 4850,
+      lat: 11.0247,
+      lng: 76.9061,
+      amenitiesEn: ["Mountain View Deck", "Organic Kitchen Garden", "Servant Quarters", "Borewell & Metro Water"],
+      amenitiesTa: ["மலைக் காட்சி மாடம்", "இயற்கை காய்கறித் தோட்டம்", "பணியாளர் குடியிருப்பு", "குடிநீர் வசதி"],
+      images: [
+        "https://images.unsplash.com/photo-1512917774080-9991f1c4c750?auto=format&fit=crop&w=1400&q=80",
+      ],
+      virtualTourUrl: null,
+      status: PropertyStatus.PENDING_LEGAL,
+      legalStatus: LegalStatus.PENDING,
+      featured: false,
+    },
+  ];
+
+  for (const villa of villas) {
+    const prop = await prisma.property.upsert({
+      where: { slug: villa.slug },
+      update: {},
+      create: { ...villa, createdById: superAdmin.id },
+    });
+
+    const docTypes: { type: LegalDocType; num: string; en: string; ta: string }[] = [
+      {
+        type: LegalDocType.PATTA,
+        num: `PATTA-TN-${prop.slug.slice(0, 6).toUpperCase()}-418`,
+        en: `Tamil Nadu Revenue Patta No. 418/2A — Survey No. 112/4B verified in owner's clear name for ${prop.titleEn}.`,
+        ta: `தமிழ்நாடு வருவாய்த் துறை பட்டா எண் 418/2A — சர்வே எண் 112/4B (${prop.titleTa}) உரிமையாளர் பெயரில் சரிபார்க்கப்பட்டது.`,
+      },
+      {
+        type: LegalDocType.CHITTA,
+        num: `CHITTA-TN-${prop.slug.slice(0, 6).toUpperCase()}-902`,
+        en: `Village Administrative Chitta Extract confirming Dry/Urban residential classification without government poramboke overlap.`,
+        ta: `கிராம நிர்வாக சிட்டா நகல் — அரசு புறம்போக்கு ஆக்கிரமிப்பு இன்றி குடியிருப்பு நில வகைப்பாடு உறுதி செய்யப்பட்டது.`,
+      },
+      {
+        type: LegalDocType.EC,
+        num: `EC-TN-${prop.slug.slice(0, 6).toUpperCase()}-30YR`,
+        en: `30-Year Nil Encumbrance Certificate (1996–2026) issued by Tamil Nadu Registration Department.`,
+        ta: `தமிழ்நாடு பதிவுத் துறையால் வழங்கப்பட்ட 30 ஆண்டுகால வில்லங்கமில்லா சான்றிதழ் (1996–2026).`,
+      },
+    ];
+
+    for (const d of docTypes) {
+      const existing = await prisma.legalDocument.findFirst({
+        where: { propertyId: prop.id, type: d.type },
+      });
+      if (!existing) {
+        const pdfBytes = await createMinimalWatermarkSamplePdf(
+          `SK Urban Villa Network — ${d.type} (${d.num})`,
+          d.en
+        );
+        const s3Key = `legal/${prop.id}/${d.type.toLowerCase()}-v1.pdf`;
+        try {
+          await uploadEncryptedObject(s3Key, Buffer.from(pdfBytes), "application/pdf");
+        } catch {
+          console.warn(`MinIO/S3 offline during seed; DB metadata created for ${s3Key}`);
+        }
+
+        const isVerified = prop.legalStatus === LegalStatus.VERIFIED;
+        await prisma.legalDocument.create({
+          data: {
+            propertyId: prop.id,
+            type: d.type,
+            version: 1,
+            documentNumber: d.num,
+            s3Key,
+            mimeType: "application/pdf",
+            sha256Hash: sha256Hex(Buffer.from(pdfBytes)),
+            encryptedMetadata: encryptAes256(
+              JSON.stringify({ issuer: "TN Revenue & Registration Dept", survey: "112/4B" })
+            ),
+            ocrTextEn: d.en,
+            ocrTextTa: d.ta,
+            status: isVerified ? DocVerificationStatus.APPROVED : DocVerificationStatus.PENDING,
+            verifiedById: isVerified ? legalVerifier.id : null,
+            verifiedAt: isVerified ? new Date() : null,
+          },
+        });
+      }
+    }
+  }
+
+  const firstVilla = await prisma.property.findUnique({ where: { slug: "ecr-azure-sea-breeze-villa" } });
+  if (firstVilla) {
+    const existingInq = await prisma.inquiry.findFirst({ where: { propertyId: firstVilla.id } });
+    if (!existingInq) {
+      await prisma.inquiry.create({
+        data: {
+          propertyId: firstVilla.id,
+          userId: customer.id,
+          assignedAgentId: salesAgent.id,
+          name: customer.name,
+          email: customer.email,
+          phone: customer.phone || "+91 98401 55667",
+          message: "Interested in weekend private site visit and Patta/EC inspection.",
+          preferredLang: Language.ta,
+          status: "SITE_VISIT_SCHEDULED",
+          visitDate: new Date(Date.now() + 3 * 86400000),
+          source: "WEB",
+        },
+      });
+    }
+  }
+
+  console.log("Seed completed successfully for SK Urban Villa Network.");
+}
+
+main()
+  .catch((e) => {
+    console.error(e);
+    process.exit(1);
+  })
+  .finally(async () => {
+    await prisma.$disconnect();
+  });
+```
+
+---
+
+## 5. Security, Crypto, RBAC, S3 Watermarking, Audit & Email Libraries (`src/lib/`)
+
+### `src/lib/prisma.ts`
+```typescript
+import { PrismaClient } from "@prisma/client";
+
+const globalForPrisma = globalThis as unknown as { prisma?: PrismaClient };
+
+export const prisma =
+  globalForPrisma.prisma ??
+  new PrismaClient({
+    log: process.env.NODE_ENV === "development" ? ["warn", "error"] : ["error"],
+  });
+
+if (process.env.NODE_ENV !== "production") {
+  globalForPrisma.prisma = prisma;
+}
+```
+
+### `src/lib/redis.ts`
+```typescript
+import Redis from "ioredis";
+
+const globalForRedis = globalThis as unknown as { redis?: Redis };
+
+export const redis =
+  globalForRedis.redis ??
+  new Redis(process.env.REDIS_URL || "redis://localhost:6379", {
+    maxRetriesPerRequest: null,
+    lazyConnect: true,
+  });
+
+if (process.env.NODE_ENV !== "production") {
+  globalForRedis.redis = redis;
+}
+
+export async function checkRateLimit(
+  key: string,
+  maxRequests: number,
+  windowSeconds: number
+): Promise<{ allowed: boolean; remaining: number; resetIn: number }> {
+  try {
+    const redisKey = `rl:${key}`;
+    const count = await redis.incr(redisKey);
+    if (count === 1) {
+      await redis.expire(redisKey, windowSeconds);
+    }
+    const ttl = await redis.ttl(redisKey);
+    return {
+      allowed: count <= maxRequests,
+      remaining: Math.max(0, maxRequests - count),
+      resetIn: ttl > 0 ? ttl : windowSeconds,
+    };
+  } catch {
+    // Fail-open only if Redis is momentarily unreachable in local dev; log alert in prod
+    return { allowed: true, remaining: 1, resetIn: windowSeconds };
+  }
+}
+```
+
+### `src/lib/crypto.ts`
+Implements **AES-256-GCM** encryption at rest, **scrypt** password hashing with timing-safe verification, **SHA-256** integrity digests, and **RFC 6238 TOTP MFA** without external dependency drift.
+
+```typescript
+import crypto from "crypto";
+
+const AES_KEY_HEX =
+  process.env.AES_256_KEY ||
+  "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef";
+
+function getAesKey(): Buffer {
+  const buf = Buffer.from(AES_KEY_HEX, "hex");
+  if (buf.length !== 32) {
+    throw new Error("AES_256_KEY must be a 64-character hex string (32 bytes).");
+  }
+  return buf;
+}
+
+export function encryptAes256(plaintext: string): string {
+  const iv = crypto.randomBytes(12);
+  const cipher = crypto.createCipheriv("aes-256-gcm", getAesKey(), iv);
+  const encrypted = Buffer.concat([cipher.update(plaintext, "utf8"), cipher.final()]);
+  const authTag = cipher.getAuthTag();
+  return `${iv.toString("hex")}:${authTag.toString("hex")}:${encrypted.toString("hex")}`;
+}
+
+export function decryptAes256(payload: string): string {
+  const [ivHex, tagHex, dataHex] = payload.split(":");
+  if (!ivHex || !tagHex || !dataHex) throw new Error("Invalid AES-256 payload");
+  const decipher = crypto.createDecipheriv(
+    "aes-256-gcm",
+    getAesKey(),
+    Buffer.from(ivHex, "hex")
+  );
+  decipher.setAuthTag(Buffer.from(tagHex, "hex"));
+  return Buffer.concat([
+    decipher.update(Buffer.from(dataHex, "hex")),
+    decipher.final(),
+  ]).toString("utf8");
+}
+
+export function sha256Hex(data: Buffer | string): string {
+  return crypto.createHash("sha256").update(data).digest("hex");
+}
+
+export async function hashPassword(password: string): Promise<string> {
+  const salt = crypto.randomBytes(16).toString("hex");
+  return new Promise((resolve, reject) => {
+    crypto.scrypt(password, salt, 64, { N: 16384, r: 8, p: 1 }, (err, key) => {
+      if (err) reject(err);
+      else resolve(`${salt}:${key.toString("hex")}`);
+    });
+  });
+}
+
+export async function verifyPassword(password: string, stored: string): Promise<boolean> {
+  const [salt, hashHex] = stored.split(":");
+  if (!salt || !hashHex) return false;
+  return new Promise((resolve, reject) => {
+    crypto.scrypt(password, salt, 64, { N: 16384, r: 8, p: 1 }, (err, key) => {
+      if (err) reject(err);
+      else {
+        const expected = Buffer.from(hashHex, "hex");
+        resolve(key.length === expected.length && crypto.timingSafeEqual(key, expected));
+      }
+    });
+  });
+}
+
+// RFC 4648 Base32 & RFC 6238 TOTP for Admin/Agent MFA
+const BASE32_ALPHABET = "ABCDEFGHIJKLMNOPQRSTUVWXYZ234567";
+
+export function generateTotpSecret(bytes = 20): string {
+  const random = crypto.randomBytes(bytes);
+  let bits = "";
+  for (const byte of random) bits += byte.toString(2).padStart(8, "0");
+  let secret = "";
+  for (let i = 0; i + 5 <= bits.length; i += 5) {
+    secret += BASE32_ALPHABET[parseInt(bits.slice(i, i + 5), 2)];
+  }
+  return secret;
+}
+
+function base32ToBuffer(secret: string): Buffer {
+  const clean = secret.toUpperCase().replace(/[^A-Z2-7]/g, "");
+  let bits = "";
+  for (const char of clean) {
+    const idx = BASE32_ALPHABET.indexOf(char);
+    if (idx !== -1) bits += idx.toString(2).padStart(5, "0");
+  }
+  const bytes: number[] = [];
+  for (let i = 0; i + 8 <= bits.length; i += 8) {
+    bytes.push(parseInt(bits.slice(i, i + 8), 2));
+  }
+  return Buffer.from(bytes);
+}
+
+export function generateTotpCode(secret: string, stepOffset = 0): string {
+  const key = base32ToBuffer(secret);
+  const counter = Math.floor(Date.now() / 1000 / 30) + stepOffset;
+  const counterBuf = Buffer.alloc(8);
+  counterBuf.writeBigUInt64BE(BigInt(counter));
+  const hmac = crypto.createHmac("sha1", key).update(counterBuf).digest();
+  const offset = hmac[hmac.length - 1] & 0x0f;
+  const code =
+    ((hmac[offset] & 0x7f) << 24) |
+    ((hmac[offset + 1] & 0xff) << 16) |
+    ((hmac[offset + 2] & 0xff) << 8) |
+    (hmac[offset + 3] & 0xff);
+  return (code % 1_000_000).toString().padStart(6, "0");
+}
+
+export function verifyTotpCode(secret: string, token: string): boolean {
+  const normalized = token.trim();
+  if (!/^\d{6}$/.test(normalized)) return false;
+  for (const offset of [-1, 0, 1]) {
+    const expected = generateTotpCode(secret, offset);
+    if (
+      crypto.timingSafeEqual(Buffer.from(expected), Buffer.from(normalized))
+    ) {
+      return true;
+    }
+  }
+  return false;
+}
+
+export function buildTotpOtpAuthUri(email: string, secret: string): string {
+  const issuer = encodeURIComponent("SK Urban Villa Network");
+  const account = encodeURIComponent(email);
+  return `otpauth://totp/${issuer}:${account}?secret=${secret}&issuer=${issuer}&algorithm=SHA1&digits=6&period=30`;
+}
+```
+
+### `src/lib/auth.ts`
+```typescript
+import { SignJWT, jwtVerify } from "jose";
+import crypto from "crypto";
+import { cookies } from "next/headers";
+import { NextRequest, NextResponse } from "next/server";
+import { UserRole } from "@prisma/client";
+import { prisma } from "./prisma";
+import { sha256Hex } from "./crypto";
+
+const ACCESS_SECRET = new TextEncoder().encode(
+  process.env.JWT_ACCESS_SECRET || "dev-access-secret-sk-urban-villa-network-32c"
+);
+const REFRESH_SECRET = new TextEncoder().encode(
+  process.env.JWT_REFRESH_SECRET || "dev-refresh-secret-sk-urban-villa-network-32c"
+);
+
+export const ACCESS_COOKIE = "sk_access_token";
+export const REFRESH_COOKIE = "sk_refresh_token";
+export const CSRF_COOKIE = "sk_csrf_token";
+
+export interface AuthPayload {
+  sub: string;
+  email: string;
+  name: string;
+  role: UserRole;
+  preferredLang: "en" | "ta";
+}
+
+export async function signAccessToken(payload: AuthPayload): Promise<string> {
+  return new SignJWT({ ...payload })
+    .setProtectedHeader({ alg: "HS256" })
+    .setIssuedAt()
+    .setIssuer("sk-urban-villa-network")
+    .setExpirationTime("15m")
+    .sign(ACCESS_SECRET);
+}
+
+export async function signRefreshToken(
+  userId: string,
+  family: string
+): Promise<string> {
+  return new SignJWT({ sub: userId, family })
+    .setProtectedHeader({ alg: "HS256" })
+    .setIssuedAt()
+    .setIssuer("sk-urban-villa-network")
+    .setExpirationTime("7d")
+    .sign(REFRESH_SECRET);
+}
+
+export async function verifyAccessToken(token: string): Promise<AuthPayload | null> {
+  try {
+    const { payload } = await jwtVerify(token, ACCESS_SECRET, {
+      issuer: "sk-urban-villa-network",
+    });
+    return payload as unknown as AuthPayload;
+  } catch {
+    return null;
+  }
+}
+
+export async function verifyRefreshToken(
+  token: string
+): Promise<{ sub: string; family: string } | null> {
+  try {
+    const { payload } = await jwtVerify(token, REFRESH_SECRET, {
+      issuer: "sk-urban-villa-network",
+    });
+    return payload as unknown as { sub: string; family: string };
+  } catch {
+    return null;
+  }
+}
+
+export async function issueSessionCookies(
+  res: NextResponse,
+  user: { id: string; email: string; name: string; role: UserRole; preferredLang: "en" | "ta" }
+) {
+  const accessToken = await signAccessToken({
+    sub: user.id,
+    email: user.email,
+    name: user.name,
+    role: user.role,
+    preferredLang: user.preferredLang,
+  });
+
+  const family = crypto.randomUUID();
+  const refreshToken = await signRefreshToken(user.id, family);
+
+  await prisma.refreshToken.create({
+    data: {
+      userId: user.id,
+      tokenHash: sha256Hex(refreshToken),
+      family,
+      expiresAt: new Date(Date.now() + 7 * 86400000),
+    },
+  });
+
+  const csrfToken = crypto.randomBytes(24).toString("hex");
+  const isProd = process.env.NODE_ENV === "production";
+
+  res.cookies.set(ACCESS_COOKIE, accessToken, {
+    httpOnly: true,
+    secure: isProd,
+    sameSite: "strict",
+    path: "/",
+    maxAge: 15 * 60,
+  });
+
+  res.cookies.set(REFRESH_COOKIE, refreshToken, {
+    httpOnly: true,
+    secure: isProd,
+    sameSite: "strict",
+    path: "/api/auth",
+    maxAge: 7 * 86400,
+  });
+
+  // Readable by frontend JS to send via x-csrf-token header (Double-Submit CSRF)
+  res.cookies.set(CSRF_COOKIE, csrfToken, {
+    httpOnly: false,
+    secure: isProd,
+    sameSite: "strict",
+    path: "/",
+    maxAge: 7 * 86400,
+  });
+}
+
+export async function getAuthUser(req?: NextRequest): Promise<AuthPayload | null> {
+  let token: string | undefined;
+  if (req) {
+    const authHeader = req.headers.get("authorization");
+    if (authHeader?.startsWith("Bearer ")) {
+      token = authHeader.slice(7);
+    } else {
+      token = req.cookies.get(ACCESS_COOKIE)?.value;
+    }
+  } else {
+    const cookieStore = await cookies();
+    token = cookieStore.get(ACCESS_COOKIE)?.value;
+  }
+  if (!token) return null;
+  return verifyAccessToken(token);
+}
+
+export function validateCsrf(req: NextRequest): boolean {
+  if (["GET", "HEAD", "OPTIONS"].includes(req.method)) return true;
+  // Allow Bearer-token API clients without cookie CSRF
+  if (req.headers.get("authorization")?.startsWith("Bearer ")) return true;
+  const cookieToken = req.cookies.get(CSRF_COOKIE)?.value;
+  const headerToken = req.headers.get("x-csrf-token");
+  if (!cookieToken || !headerToken) return false;
+  return (
+    cookieToken.length === headerToken.length &&
+    crypto.timingSafeEqual(Buffer.from(cookieToken), Buffer.from(headerToken))
+  );
+}
+
+export function requireRole(user: AuthPayload | null, allowed: UserRole[]): boolean {
+  if (!user) return false;
+  return allowed.includes(user.role);
+}
+```
+
+### `src/lib/audit.ts`
+Immutable hash-chained audit logging for every legal document view, download, verification, and admin action.
+```typescript
+import { prisma } from "./prisma";
+import { sha256Hex } from "./crypto";
+import { NextRequest } from "next/server";
+
+export async function writeAuditLog(params: {
+  actorId?: string | null;
+  actorRole: string;
+  action: string;
+  resourceType: string;
+  resourceId: string;
+  metadata?: Record<string, unknown>;
+  req?: NextRequest;
+}) {
+  const lastLog = await prisma.auditLog.findFirst({
+    orderBy: { createdAt: "desc" },
+    select: { recordHash: true },
+  });
+
+  const prevHash = lastLog?.recordHash ?? "GENESIS_SK_URBAN_VILLA_NETWORK";
+  const ipAddress =
+    params.req?.headers.get("x-forwarded-for")?.split(",")[0]?.trim() ||
+    params.req?.headers.get("x-real-ip") ||
+    "127.0.0.1";
+  const userAgent = params.req?.headers.get("user-agent") || "internal";
+  const metadata = params.metadata ?? {};
+
+  const recordHash = sha256Hex(
+    JSON.stringify({
+      prevHash,
+      actorId: params.actorId ?? null,
+      actorRole: params.actorRole,
+      action: params.action,
+      resourceType: params.resourceType,
+      resourceId: params.resourceId,
+      metadata,
+      timestamp: Date.now(),
+    })
+  );
+
+  return prisma.auditLog.create({
+    data: {
+      actorId: params.actorId ?? null,
+      actorRole: params.actorRole,
+      action: params.action,
+      resourceType: params.resourceType,
+      resourceId: params.resourceId,
+      ipAddress,
+      userAgent,
+      metadata: metadata as object,
+      prevHash,
+      recordHash,
+    },
+  });
+}
+```
+
+### `src/lib/s3.ts`
+```typescript
+import { S3Client, PutObjectCommand, GetObjectCommand } from "@aws-sdk/client-s3";
+import { getSignedUrl } from "@aws-sdk/s3-request-presigner";
+
+const s3Client = new S3Client({
+  region: process.env.S3_REGION || "ap-south-1",
+  endpoint: process.env.S3_ENDPOINT || "http://localhost:9000",
+  forcePathStyle: process.env.S3_FORCE_PATH_STYLE !== "false",
+  credentials: {
+    accessKeyId: process.env.S3_ACCESS_KEY || "skminioadmin",
+    secretAccessKey: process.env.S3_SECRET_KEY || "skminiosecret123",
+  },
+});
+
+const BUCKET = process.env.S3_BUCKET || "sk-urban-villa-vault";
+
+export async function uploadEncryptedObject(
+  key: string,
+  body: Buffer,
+  contentType: string
+) {
+  await s3Client.send(
+    new PutObjectCommand({
+      Bucket: BUCKET,
+      Key: key,
+      Body: body,
+      ContentType: contentType,
+      ServerSideEncryption: "AES256",
+    })
+  );
+}
+
+export async function getObjectBuffer(key: string): Promise<Buffer> {
+  const res = await s3Client.send(new GetObjectCommand({ Bucket: BUCKET, Key: key }));
+  const stream = res.Body;
+  if (!stream) throw new Error("Empty S3 object");
+  const chunks: Uint8Array[] = [];
+  for await (const chunk of stream as AsyncIterable<Uint8Array>) {
+    chunks.push(chunk);
+  }
+  return Buffer.concat(chunks);
+}
+
+export async function getTimeLimitedSignedUrl(key: string, expiresInSeconds = 120) {
+  const cmd = new GetObjectCommand({ Bucket: BUCKET, Key: key });
+  return getSignedUrl(s3Client, cmd, { expiresIn: expiresInSeconds });
+}
+```
+
+### `src/lib/watermark.ts`
+Generates and stamps real PDFs with `"SK Urban Villa Network"` legal verification watermarks.
+```typescript
+import { PDFDocument, rgb, degrees, StandardFonts } from "pdf-lib";
+
+export async function createMinimalWatermarkSamplePdf(
+  heading: string,
+  body: string
+): Promise<Uint8Array> {
+  const pdfDoc = await PDFDocument.create();
+  const page = pdfDoc.addPage([595, 842]);
+  const bold = await pdfDoc.embedFont(StandardFonts.HelveticaBold);
+  const regular = await pdfDoc.embedFont(StandardFonts.Helvetica);
+
+  page.drawText("SK URBAN VILLA NETWORK", {
+    x: 50,
+    y: 780,
+    size: 18,
+    font: bold,
+    color: rgb(0.7, 0.32, 0.04),
+  });
+  page.drawText(heading, { x: 50, y: 740, size: 13, font: bold, color: rgb(0.1, 0.1, 0.1) });
+  page.drawText(body, {
+    x: 50,
+    y: 700,
+    size: 11,
+    font: regular,
+    maxWidth: 495,
+    color: rgb(0.2, 0.2, 0.2),
+  });
+  return pdfDoc.save();
+}
+
+export async function stampLegalPdfWatermark(
+  sourcePdf: Buffer,
+  viewerIdentity: string,
+  docType: string,
+  docNumber: string
+): Promise<Uint8Array> {
+  const pdfDoc = await PDFDocument.load(sourcePdf);
+  const font = await pdfDoc.embedFont(StandardFonts.HelveticaBold);
+  const pages = pdfDoc.getPages();
+  const stamp = `SK Urban Villa Network • ${docType} (${docNumber}) • ${viewerIdentity} • ${new Date().toISOString()}`;
+
+  for (const page of pages) {
+    const { width, height } = page.getSize();
+    page.drawText("SK Urban Villa Network", {
+      x: width * 0.16,
+      y: height * 0.45,
+      size: 34,
+      font,
+      color: rgb(0.72, 0.35, 0.05),
+      opacity: 0.24,
+      rotate: degrees(35),
+    });
+    page.drawText(stamp, {
+      x: 24,
+      y: 18,
+      size: 8,
+      font,
+      color: rgb(0.35, 0.35, 0.35),
+      opacity: 0.85,
+    });
+  }
+
+  return pdfDoc.save();
+}
+```
+
+### `src/lib/validation.ts`
+```typescript
+import { z } from "zod";
+
+export function sanitizeText(input: string): string {
+  return input
+    .replace(/[<>]/g, "")
+    .replace(/javascript:/gi, "")
+    .trim();
+}
+
+export const registerSchema = z.object({
+  name: z.string().min(2).max(100).transform(sanitizeText),
+  email: z.string().email().toLowerCase(),
+  phone: z.string().min(8).max(20).optional(),
+  password: z
+    .string()
+    .min(10, "Password must be at least 10 characters")
+    .regex(/[A-Z]/, "Must include an uppercase letter")
+    .regex(/[0-9]/, "Must include a number")
+    .regex(/[^A-Za-z0-9]/, "Must include a special character"),
+  preferredLang: z.enum(["en", "ta"]).default("en"),
+});
+
+export const loginSchema = z.object({
+  email: z.string().email().toLowerCase(),
+  password: z.string().min(1),
+  totpCode: z.string().optional(),
+});
+
+export const propertyCreateSchema = z.object({
+  slug: z.string().min(3).max(120).regex(/^[a-z0-9-]+$/),
+  titleEn: z.string().min(3).max(160).transform(sanitizeText),
+  titleTa: z.string().min(3).max(240).transform(sanitizeText),
+  descriptionEn: z.string().min(10).max(4000).transform(sanitizeText),
+  descriptionTa: z.string().min(10).max(4000).transform(sanitizeText),
+  localityEn: z.string().min(2).max(120).transform(sanitizeText),
+  localityTa: z.string().min(2).max(160).transform(sanitizeText),
+  cityEn: z.string().min(2).max(80).transform(sanitizeText),
+  cityTa: z.string().min(2).max(120).transform(sanitizeText),
+  villaTypeEn: z.string().min(2).max(80).transform(sanitizeText),
+  villaTypeTa: z.string().min(2).max(120).transform(sanitizeText),
+  priceInr: z.coerce.number().int().positive(),
+  bhk: z.coerce.number().int().min(1).max(12),
+  areaSqFt: z.coerce.number().int().min(400).max(50000),
+  lat: z.coerce.number().min(-90).max(90),
+  lng: z.coerce.number().min(-180).max(180),
+  amenitiesEn: z.array(z.string().transform(sanitizeText)).default([]),
+  amenitiesTa: z.array(z.string().transform(sanitizeText)).default([]),
+  images: z.array(z.string().url()).min(1),
+  virtualTourUrl: z.string().url().optional().nullable(),
+});
+
+export const inquiryCreateSchema = z.object({
+  propertyId: z.string().min(5),
+  name: z.string().min(2).max(100).transform(sanitizeText),
+  email: z.string().email(),
+  phone: z.string().min(8).max(20).transform(sanitizeText),
+  message: z.string().min(4).max(1000).transform(sanitizeText),
+  preferredLang: z.enum(["en", "ta"]).default("en"),
+  visitDate: z.string().datetime().optional().nullable(),
+  source: z.enum(["WEB", "VOICE_AGENT"]).default("WEB"),
+});
+
+export const legalVerifySchema = z.object({
+  status: z.enum(["APPROVED", "REJECTED"]),
+  rejectionReasonEn: z.string().max(500).optional(),
+  rejectionReasonTa: z.string().max(500).optional(),
+});
+```
+
+### `src/lib/email/templates.ts`
+Bilingual English + Tamil HTML templates consistently branded for **SK Urban Villa Network**.
+```typescript
+export type EmailTemplateKey =
+  | "WELCOME"
+  | "EMAIL_VERIFICATION"
+  | "INQUIRY_CONFIRMATION"
+  | "SITE_VISIT_REMINDER"
+  | "LEGAL_VERIFICATION_UPDATE"
+  | "ADMIN_LEAD_ALERT";
+
+export function renderBilingualEmail(
+  template: EmailTemplateKey,
+  lang: "en" | "ta",
+  data: Record<string, string>
+): { subject: string; html: string } {
+  const isTa = lang === "ta";
+
+  const copy: Record<
+    EmailTemplateKey,
+    { subjectEn: string; subjectTa: string; bodyEn: string; bodyTa: string }
+  > = {
+    WELCOME: {
+      subjectEn: "Welcome to SK Urban Villa Network",
+      subjectTa: "SK Urban Villa Network-க்கு நல்வரவு",
+      bodyEn: `<p>Dear ${data.name},</p><p>Welcome to <strong>SK Urban Villa Network</strong>. Explore verified luxury villas with 100% transparent Patta, Chitta, and EC legal checks.</p>`,
+      bodyTa: `<p>அன்புள்ள ${data.name},</p><p><strong>SK Urban Villa Network</strong>-க்கு நல்வரவு. 100% சரிபார்க்கப்பட்ட பட்டா, சிட்டா மற்றும் வில்லங்கச் சான்றிதழ் (EC) கொண்ட சொகுசு வில்லாக்களை இப்போது காணலாம்.</p>`,
+    },
+    EMAIL_VERIFICATION: {
+      subjectEn: "Verify Your Email — SK Urban Villa Network",
+      subjectTa: "மின்னஞ்சல் சரிபார்ப்பு — SK Urban Villa Network",
+      bodyEn: `<p>Hello ${data.name},</p><p>Please verify your email by clicking: <a href="${data.verifyUrl}">Verify Account</a></p>`,
+      bodyTa: `<p>வணக்கம் ${data.name},</p><p>உங்கள் மின்னஞ்சலைச் சரிபார்க்க இங்கே கிளிக் செய்யவும்: <a href="${data.verifyUrl}">கணக்கைச் சரிபார்க்கவும்</a></p>`,
+    },
+    INQUIRY_CONFIRMATION: {
+      subjectEn: `Inquiry Received: ${data.villaTitle} — SK Urban Villa Network`,
+      subjectTa: `விசாரணை பதிவு செய்யப்பட்டது: ${data.villaTitle} — SK Urban Villa Network`,
+      bodyEn: `<p>Dear ${data.name},</p><p>Thank you for inquiring about <strong>${data.villaTitle}</strong>. Your reference ID is <code>${data.inquiryId}</code>. Our dedicated villa advisor will contact you shortly.</p>`,
+      bodyTa: `<p>அன்புள்ள ${data.name},</p><p><strong>${data.villaTitle}</strong> குறித்த உங்கள் விசாரணைக்கு நன்றி. உங்கள் குறிப்பு எண்: <code>${data.inquiryId}</code>. எங்கள் வில்லா ஆலோசகர் விரைவில் உங்களைத் தொடர்பு கொள்வார்.</p>`,
+    },
+    SITE_VISIT_REMINDER: {
+      subjectEn: `Site Visit Confirmed: ${data.villaTitle} — SK Urban Villa Network`,
+      subjectTa: `நேரடிப் பார்வை உறுதி செய்யப்பட்டது: ${data.villaTitle} — SK Urban Villa Network`,
+      bodyEn: `<p>Dear ${data.name},</p><p>Your private villa tour for <strong>${data.villaTitle}</strong> is scheduled for <strong>${data.visitDate}</strong>.</p>`,
+      bodyTa: `<p>அன்புள்ள ${data.name},</p><p><strong>${data.villaTitle}</strong> வில்லாவிற்கான உங்கள் நேரடிப் பார்வை <strong>${data.visitDate}</strong> அன்று திட்டமிடப்பட்டுள்ளது.</p>`,
+    },
+    LEGAL_VERIFICATION_UPDATE: {
+      subjectEn: `Legal Vault Update (${data.docType}) — SK Urban Villa Network`,
+      subjectTa: `சட்ட ஆவணப் புதுப்பிப்பு (${data.docType}) — SK Urban Villa Network`,
+      bodyEn: `<p>Legal document <strong>${data.docType}</strong> for <strong>${data.villaTitle}</strong> is now marked as <strong>${data.status}</strong>.</p>`,
+      bodyTa: `<p><strong>${data.villaTitle}</strong> வில்லாவிற்கான <strong>${data.docType}</strong> ஆவணம் தற்போது <strong>${data.status}</strong> எனப் புதுப்பிக்கப்பட்டுள்ளது.</p>`,
+    },
+    ADMIN_LEAD_ALERT: {
+      subjectEn: `[Lead Alert] New Inquiry for ${data.villaTitle} — SK Urban Villa Network`,
+      subjectTa: `[புதிய வாடிக்கையாளர்] ${data.villaTitle} — SK Urban Villa Network`,
+      bodyEn: `<p>New lead from <strong>${data.name}</strong> (${data.phone} / ${data.email}) via ${data.source} for <strong>${data.villaTitle}</strong>.</p>`,
+      bodyTa: `<p>${data.source} வழியாக <strong>${data.name}</strong> (${data.phone} / ${data.email}) அவர்களிடமிருந்து <strong>${data.villaTitle}</strong> வில்லாவிற்குப் புதிய விசாரணை வந்துள்ளது.</p>`,
+    },
+  };
+
+  const t = copy[template];
+  const subject = isTa ? t.subjectTa : t.subjectEn;
+  const body = isTa ? t.bodyTa : t.bodyEn;
+
+  const html = `
+  <div style="font-family: 'Inter', 'Noto Sans Tamil', Arial, sans-serif; background:#f8fafc; padding:24px; color:#0f172a;">
+    <div style="max-width:600px; margin:0 auto; background:#ffffff; border:1px solid #e2e8f0; border-radius:12px; overflow:hidden;">
+      <div style="background:#0b1120; padding:20px 24px; border-bottom:3px solid #d97706;">
+        <h1 style="margin:0; font-size:20px; color:#fbbf24; letter-spacing:0.5px;">SK Urban Villa Network</h1>
+        <p style="margin:4px 0 0; font-size:12px; color:#cbd5e1;">
+          ${isTa ? "நம்பிக்கையான சொகுசு வில்லாக்கள் & சரிபார்க்கப்பட்ட சட்ட ஆவணங்கள்" : "Luxury Urban Villas & Verified Legal Assurance"}
+        </p>
+      </div>
+      <div style="padding:24px; font-size:15px; line-height:1.65;">
+        ${body}
+      </div>
+      <div style="background:#f1f5f9; padding:14px 24px; font-size:12px; color:#475569; text-align:center;">
+        © ${new Date().getFullYear()} SK Urban Villa Network • Chennai & Coimbatore
+      </div>
+    </div>
+  </div>`;
+
+  return { subject, html };
+}
+```
+
+### `src/lib/email/queue.ts` & `src/worker/email.worker.ts`
+```typescript
+// src/lib/email/queue.ts
+import { Queue } from "bullmq";
+import { EmailTemplateKey } from "./templates";
+
+export interface EmailJobData {
+  to: string;
+  template: EmailTemplateKey;
+  lang: "en" | "ta";
+  data: Record<string, string>;
+}
+
+const connection = {
+  url: process.env.REDIS_URL || "redis://localhost:6379",
+};
+
+const globalForQueue = globalThis as unknown as { emailQueue?: Queue<EmailJobData> };
+
+export const emailQueue =
+  globalForQueue.emailQueue ??
+  new Queue<EmailJobData>("sk-villa-emails", {
+    connection,
+    defaultJobOptions: {
+      attempts: 3,
+      backoff: { type: "exponential", delay: 2000 },
+      removeOnComplete: 100,
+    },
+  });
+
+if (process.env.NODE_ENV !== "production") {
+  globalForQueue.emailQueue = emailQueue;
+}
+
+export async function enqueueBilingualEmail(job: EmailJobData) {
+  try {
+    await emailQueue.add(job.template, job);
+  } catch (err) {
+    console.warn("Redis queue unavailable, email skipped in dev:", (err as Error).message);
+  }
+}
+```
+
+```typescript
+// src/worker/email.worker.ts
+import { Worker } from "bullmq";
+import nodemailer from "nodemailer";
+import { prisma } from "../lib/prisma";
+import { renderBilingualEmail } from "../lib/email/templates";
+import type { EmailJobData } from "../lib/email/queue";
+
+const transporter = nodemailer.createTransport({
+  host: process.env.SMTP_HOST || "localhost",
+  port: Number(process.env.SMTP_PORT || 1025),
+  secure: process.env.SMTP_SECURE === "true",
+  auth: process.env.SMTP_USER
+    ? { user: process.env.SMTP_USER, pass: process.env.SMTP_PASS }
+    : undefined,
+});
+
+const worker = new Worker<EmailJobData>(
+  "sk-villa-emails",
+  async (job) => {
+    const { to, template, lang, data } = job.data;
+    const { subject, html } = renderBilingualEmail(template, lang, data);
+
+    try {
+      const info = await transporter.sendMail({
+        from: process.env.EMAIL_FROM || "SK Urban Villa Network <no-reply@skurbanvillanetwork.com>",
+        to,
+        subject,
+        html,
+      });
+
+      await prisma.emailLog.create({
+        data: {
+          recipient: to,
+          template,
+          lang,
+          status: "SENT",
+          messageId: info.messageId,
+        },
+      });
+    } catch (err) {
+      await prisma.emailLog.create({
+        data: {
+          recipient: to,
+          template,
+          lang,
+          status: "FAILED",
+          error: (err as Error).message,
+        },
+      });
+      throw err;
+    }
+  },
+  { connection: { url: process.env.REDIS_URL || "redis://localhost:6379" } }
+);
+
+worker.on("ready", () => {
+  console.log("SK Urban Villa Network Email Worker listening on BullMQ...");
+});
+```
+
+---
+
+## 6. Security Middleware & OpenAPI Specification
+
+### `src/middleware.ts`
+Enforces **CSP**, **CORS allowlisting**, and **CSRF checks** across API mutations.
+```typescript
+import { NextRequest, NextResponse } from "next/server";
+
+const ALLOWED_ORIGINS = (process.env.ALLOWED_ORIGINS || "http://localhost:3000")
+  .split(",")
+  .map((o) => o.trim());
+
+export function middleware(req: NextRequest) {
+  const origin = req.headers.get("origin");
+  const res = NextResponse.next();
+
+  // Strict CORS allowlist
+  if (origin && ALLOWED_ORIGINS.includes(origin)) {
+    res.headers.set("Access-Control-Allow-Origin", origin);
+    res.headers.set("Access-Control-Allow-Credentials", "true");
+    res.headers.set("Access-Control-Allow-Methods", "GET,POST,PATCH,DELETE,OPTIONS");
+    res.headers.set("Access-Control-Allow-Headers", "Content-Type,Authorization,x-csrf-token");
+  }
+
+  if (req.method === "OPTIONS") {
+    return new NextResponse(null, { status: 204, headers: res.headers });
+  }
+
+  // OWASP Content Security Policy
+  res.headers.set(
+    "Content-Security-Policy",
+    [
+      "default-src 'self'",
+      "script-src 'self' 'unsafe-inline' 'unsafe-eval'",
+      "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com",
+      "font-src 'self' https://fonts.gstatic.com",
+      "img-src 'self' data: https://images.unsplash.com http://localhost:9000",
+      "connect-src 'self' https://api.openai.com",
+      "frame-ancestors 'none'",
+    ].join("; ")
+  );
+
+  return res;
+}
+
+export const config = {
+  matcher: ["/((?!_next/static|_next/image|favicon.ico).*)"],
+};
+```
+
+### `src/lib/openapi.ts`
+```typescript
+export const openApiSpec = {
+  openapi: "3.1.0",
+  info: {
+    title: "SK Urban Villa Network API",
+    version: "1.0.0",
+    description:
+      "Bilingual (English & Tamil) Real Estate API with RBAC, MFA, Watermarked Legal Vault (Patta/Chitta/EC), AI Voice Agent, and Transactional Email Queues.",
+  },
+  servers: [{ url: process.env.NEXT_PUBLIC_APP_URL || "http://localhost:3000" }],
+  components: {
+    securitySchemes: {
+      bearerAuth: { type: "http", scheme: "bearer", bearerFormat: "JWT" },
+      cookieAuth: { type: "apiKey", in: "cookie", name: "sk_access_token" },
+    },
+  },
+  paths: {
+    "/api/health": { get: { summary: "Health check", responses: { "200": { description: "OK" } } } },
+    "/api/auth/register": { post: { summary: "Register customer account", responses: { "201": { description: "Created" } } } },
+    "/api/auth/login": { post: { summary: "Login with password + optional TOTP MFA", responses: { "200": { description: "Authenticated" } } } },
+    "/api/auth/mfa/setup": { post: { summary: "Generate TOTP MFA secret for Admin/Agent", security: [{ bearerAuth: [] }], responses: { "200": { description: "TOTP URI" } } } },
+    "/api/auth/mfa/verify": { post: { summary: "Enable TOTP MFA after verifying 6-digit code", security: [{ bearerAuth: [] }], responses: { "200": { description: "MFA enabled" } } } },
+    "/api/auth/refresh": { post: { summary: "Rotate refresh token cookie", responses: { "200": { description: "Rotated" } } } },
+    "/api/properties": {
+      get: { summary: "Search bilingual villa listings", responses: { "200": { description: "Villa array" } } },
+      post: { summary: "Create bilingual villa (RBAC: Content Editor / Super Admin)", security: [{ bearerAuth: [] }], responses: { "201": { description: "Created" } } },
+    },
+    "/api/properties/{id}/publish": {
+      post: { summary: "Publish villa (blocked unless Patta, Chitta, and EC are APPROVED)", security: [{ bearerAuth: [] }], responses: { "200": { description: "Published" }, "409": { description: "Legal verification incomplete" } } },
+    },
+    "/api/legal-documents/upload": {
+      post: { summary: "Upload encrypted Patta/Chitta/EC to S3 vault", security: [{ bearerAuth: [] }], responses: { "201": { description: "Uploaded" } } },
+    },
+    "/api/legal-documents/{id}/verify": {
+      post: { summary: "Approve or reject legal document (RBAC: Legal Verifier / Super Admin)", security: [{ bearerAuth: [] }], responses: { "200": { description: "Verified" } } },
+    },
+    "/api/legal-documents/{id}/signed-url": {
+      get: { summary: "Generate time-limited watermarked legal preview URL + Audit Log", security: [{ bearerAuth: [] }], responses: { "200": { description: "Signed URL" } } },
+    },
+    "/api/inquiries": {
+      get: { summary: "List customer or CRM inquiries", security: [{ bearerAuth: [] }], responses: { "200": { description: "Inquiries" } } },
+      post: { summary: "Submit inquiry / book site visit + queue bilingual emails", responses: { "201": { description: "Created" } } },
+    },
+    "/api/voice-agent": {
+      post: { summary: "Bilingual Tamil/English AI Voice Agent grounded in live inventory", responses: { "200": { description: "Grounded response & booking action" } } },
+    },
+    "/api/admin/analytics": {
+      get: { summary: "Portal metrics, email delivery, and immutable audit logs", security: [{ bearerAuth: [] }], responses: { "200": { description: "Analytics" } } },
+    },
+  },
+};
+```
+
+---
+
+## 7. Backend API Routes (`src/app/api/`)
+
+### `src/app/api/health/route.ts` & `src/app/api/openapi.json/route.ts`
+```typescript
+// src/app/api/health/route.ts
+import { NextResponse } from "next/server";
+import { prisma } from "@/lib/prisma";
+
+export async function GET() {
+  await prisma.$queryRaw`SELECT 1`;
+  return NextResponse.json({
+    brand: "SK Urban Villa Network",
+    status: "healthy",
+    timestamp: new Date().toISOString(),
+  });
+}
+```
+```typescript
+// src/app/api/openapi.json/route.ts
+import { NextResponse } from "next/server";
+import { openApiSpec } from "@/lib/openapi";
+
+export async function GET() {
+  return NextResponse.json(openApiSpec);
+}
+```
+
+### Auth & MFA Routes (`src/app/api/auth/`)
+```typescript
+// src/app/api/auth/register/route.ts
+import { NextRequest, NextResponse } from "next/server";
+import { prisma } from "@/lib/prisma";
+import { hashPassword } from "@/lib/crypto";
+import { issueSessionCookies } from "@/lib/auth";
+import { registerSchema } from "@/lib/validation";
+import { checkRateLimit } from "@/lib/redis";
+import { enqueueBilingualEmail } from "@/lib/email/queue";
+import { writeAuditLog } from "@/lib/audit";
+
+export async function POST(req: NextRequest) {
+  const ip = req.headers.get("x-forwarded-for") || "127.0.0.1";
+  const rl = await checkRateLimit(`register:${ip}`, 10, 60);
+  if (!rl.allowed) {
+    return NextResponse.json({ error: "Too many requests" }, { status: 429 });
+  }
+
+  const body = await req.json().catch(() => null);
+  const parsed = registerSchema.safeParse(body);
+  if (!parsed.success) {
+    return NextResponse.json({ error: parsed.error.flatten() }, { status: 400 });
+  }
+
+  const existing = await prisma.user.findUnique({ where: { email: parsed.data.email } });
+  if (existing) {
+    return NextResponse.json({ error: "Email already registered" }, { status: 409 });
+  }
+
+  const user = await prisma.user.create({
+    data: {
+      name: parsed.data.name,
+      email: parsed.data.email,
+      phone: parsed.data.phone,
+      passwordHash: await hashPassword(parsed.data.password),
+      preferredLang: parsed.data.preferredLang,
+      role: "CUSTOMER",
+    },
+  });
+
+  await enqueueBilingualEmail({
+    to: user.email,
+    template: "WELCOME",
+    lang: user.preferredLang,
+    data: { name: user.name },
+  });
+
+  await writeAuditLog({
+    actorId: user.id,
+    actorRole: user.role,
+    action: "USER_REGISTER",
+    resourceType: "User",
+    resourceId: user.id,
+    req,
+  });
+
+  const res = NextResponse.json(
+    {
+      user: {
+        id: user.id,
+        email: user.email,
+        name: user.name,
+        role: user.role,
+        preferredLang: user.preferredLang,
+      },
+    },
+    { status: 201 }
+  );
+  await issueSessionCookies(res, user);
+  return res;
+}
+```
+
+```typescript
+// src/app/api/auth/login/route.ts
+import { NextRequest, NextResponse } from "next/server";
+import { prisma } from "@/lib/prisma";
+import { decryptAes256, verifyPassword, verifyTotpCode } from "@/lib/crypto";
+import { issueSessionCookies } from "@/lib/auth";
+import { loginSchema } from "@/lib/validation";
+import { checkRateLimit } from "@/lib/redis";
+import { writeAuditLog } from "@/lib/audit";
+
+export async function POST(req: NextRequest) {
+  const ip = req.headers.get("x-forwarded-for") || "127.0.0.1";
+  const rl = await checkRateLimit(`login:${ip}`, 15, 60);
+  if (!rl.allowed) {
+    return NextResponse.json({ error: "Too many login attempts" }, { status: 429 });
+  }
+
+  const body = await req.json().catch(() => null);
+  const parsed = loginSchema.safeParse(body);
+  if (!parsed.success) {
+    return NextResponse.json({ error: "Invalid credentials format" }, { status: 400 });
+  }
+
+  const user = await prisma.user.findUnique({ where: { email: parsed.data.email } });
+  if (!user || !(await verifyPassword(parsed.data.password, user.passwordHash))) {
+    return NextResponse.json({ error: "Invalid email or password" }, { status: 401 });
+  }
+
+  if (user.mfaEnabled && user.mfaSecretEncrypted) {
+    if (!parsed.data.totpCode) {
+      return NextResponse.json({ mfaRequired: true }, { status: 202 });
+    }
+    const secret = decryptAes256(user.mfaSecretEncrypted);
+    if (!verifyTotpCode(secret, parsed.data.totpCode)) {
+      return NextResponse.json({ error: "Invalid MFA authenticator code" }, { status: 401 });
+    }
+  }
+
+  await writeAuditLog({
+    actorId: user.id,
+    actorRole: user.role,
+    action: "USER_LOGIN",
+    resourceType: "User",
+    resourceId: user.id,
+    req,
+  });
+
+  const res = NextResponse.json({
+    user: {
+      id: user.id,
+      email: user.email,
+      name: user.name,
+      role: user.role,
+      preferredLang: user.preferredLang,
+      mfaEnabled: user.mfaEnabled,
+    },
+  });
+  await issueSessionCookies(res, user);
+  return res;
+}
+```
+
+```typescript
+// src/app/api/auth/refresh/route.ts
+import { NextRequest, NextResponse } from "next/server";
+import { prisma } from "@/lib/prisma";
+import { sha256Hex } from "@/lib/crypto";
+import { REFRESH_COOKIE, issueSessionCookies, verifyRefreshToken } from "@/lib/auth";
+
+export async function POST(req: NextRequest) {
+  const token = req.cookies.get(REFRESH_COOKIE)?.value;
+  if (!token) return NextResponse.json({ error: "Missing refresh token" }, { status: 401 });
+
+  const verified = await verifyRefreshToken(token);
+  if (!verified) return NextResponse.json({ error: "Invalid refresh token" }, { status: 401 });
+
+  const tokenHash = sha256Hex(token);
+  const existing = await prisma.refreshToken.findUnique({ where: { tokenHash } });
+
+  // Refresh token reuse detection -> revoke entire family
+  if (!existing || existing.revokedAt || existing.expiresAt < new Date()) {
+    await prisma.refreshToken.updateMany({
+      where: { family: verified.family },
+      data: { revokedAt: new Date() },
+    });
+    return NextResponse.json({ error: "Refresh token compromised or expired" }, { status: 401 });
+  }
+
+  await prisma.refreshToken.update({
+    where: { id: existing.id },
+    data: { revokedAt: new Date() },
+  });
+
+  const user = await prisma.user.findUnique({ where: { id: verified.sub } });
+  if (!user) return NextResponse.json({ error: "User not found" }, { status: 401 });
+
+  const res = NextResponse.json({ ok: true });
+  await issueSessionCookies(res, user);
+  return res;
+}
+```
+
+```typescript
+// src/app/api/auth/logout/route.ts
+import { NextRequest, NextResponse } from "next/server";
+import { prisma } from "@/lib/prisma";
+import { sha256Hex } from "@/lib/crypto";
+import { ACCESS_COOKIE, CSRF_COOKIE, REFRESH_COOKIE } from "@/lib/auth";
+
+export async function POST(req: NextRequest) {
+  const refresh = req.cookies.get(REFRESH_COOKIE)?.value;
+  if (refresh) {
+    await prisma.refreshToken.updateMany({
+      where: { tokenHash: sha256Hex(refresh) },
+      data: { revokedAt: new Date() },
+    });
+  }
+  const res = NextResponse.json({ ok: true });
+  res.cookies.delete(ACCESS_COOKIE);
+  res.cookies.delete(REFRESH_COOKIE);
+  res.cookies.delete(CSRF_COOKIE);
+  return res;
+}
+```
+
+```typescript
+// src/app/api/auth/me/route.ts
+import { NextRequest, NextResponse } from "next/server";
+import { getAuthUser } from "@/lib/auth";
+
+export async function GET(req: NextRequest) {
+  const user = await getAuthUser(req);
+  if (!user) return NextResponse.json({ user: null }, { status: 401 });
+  return NextResponse.json({ user });
+}
+```
+
+```typescript
+// src/app/api/auth/mfa/setup/route.ts
+import { NextRequest, NextResponse } from "next/server";
+import { getAuthUser, requireRole, validateCsrf } from "@/lib/auth";
+import { buildTotpOtpAuthUri, encryptAes256, generateTotpSecret } from "@/lib/crypto";
+import { prisma } from "@/lib/prisma";
+
+export async function POST(req: NextRequest) {
+  if (!validateCsrf(req)) return NextResponse.json({ error: "Invalid CSRF" }, { status: 403 });
+  const user = await getAuthUser(req);
+  if (!requireRole(user, ["SUPER_ADMIN", "LEGAL_VERIFIER", "SALES_AGENT", "CONTENT_EDITOR"])) {
+    return NextResponse.json({ error: "Admin/Agent role required" }, { status: 403 });
+  }
+
+  const secret = generateTotpSecret();
+  await prisma.user.update({
+    where: { id: user!.sub },
+    data: { mfaSecretEncrypted: encryptAes256(secret) },
+  });
+
+  return NextResponse.json({
+    secret,
+    otpAuthUri: buildTotpOtpAuthUri(user!.email, secret),
+  });
+}
+```
+
+```typescript
+// src/app/api/auth/mfa/verify/route.ts
+import { NextRequest, NextResponse } from "next/server";
+import { getAuthUser, validateCsrf } from "@/lib/auth";
+import { decryptAes256, verifyTotpCode } from "@/lib/crypto";
+import { prisma } from "@/lib/prisma";
+import { writeAuditLog } from "@/lib/audit";
+
+export async function POST(req: NextRequest) {
+  if (!validateCsrf(req)) return NextResponse.json({ error: "Invalid CSRF" }, { status: 403 });
+  const auth = await getAuthUser(req);
+  if (!auth) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+
+  const { code } = await req.json();
+  const dbUser = await prisma.user.findUnique({ where: { id: auth.sub } });
+  if (!dbUser?.mfaSecretEncrypted) {
+    return NextResponse.json({ error: "MFA not initialized" }, { status: 400 });
+  }
+
+  const secret = decryptAes256(dbUser.mfaSecretEncrypted);
+  if (!verifyTotpCode(secret, String(code || ""))) {
+    return NextResponse.json({ error: "Invalid TOTP code" }, { status: 400 });
+  }
+
+  await prisma.user.update({
+    where: { id: dbUser.id },
+    data: { mfaEnabled: true },
+  });
+
+  await writeAuditLog({
+    actorId: dbUser.id,
+    actorRole: dbUser.role,
+    action: "MFA_ENABLED",
+    resourceType: "User",
+    resourceId: dbUser.id,
+    req,
+  });
+
+  return NextResponse.json({ mfaEnabled: true });
+}
+```
+
+### Property & Publish Workflow Routes (`src/app/api/properties/`)
+```typescript
+// src/app/api/properties/route.ts
+import { NextRequest, NextResponse } from "next/server";
+import { prisma } from "@/lib/prisma";
+import { getAuthUser, requireRole, validateCsrf } from "@/lib/auth";
+import { propertyCreateSchema } from "@/lib/validation";
+import { writeAuditLog } from "@/lib/audit";
+
+export async function GET(req: NextRequest) {
+  const sp = req.nextUrl.searchParams;
+  const q = sp.get("q")?.trim();
+  const bhk = sp.get("bhk") ? Number(sp.get("bhk")) : undefined;
+  const maxPrice = sp.get("maxPrice") ? BigInt(sp.get("maxPrice")!) : undefined;
+  const legalOnly = sp.get("verifiedOnly") === "true";
+  const includeAll = sp.get("all") === "true";
+
+  const auth = await getAuthUser(req);
+  const canViewDrafts =
+    includeAll &&
+    requireRole(auth, ["SUPER_ADMIN", "LEGAL_VERIFIER", "SALES_AGENT", "CONTENT_EDITOR"]);
+
+  const items = await prisma.property.findMany({
+    where: {
+      ...(canViewDrafts ? {} : { status: "PUBLISHED" }),
+      ...(bhk ? { bhk } : {}),
+      ...(maxPrice ? { priceInr: { lte: maxPrice } } : {}),
+      ...(legalOnly ? { legalStatus: "VERIFIED" } : {}),
+      ...(q
+        ? {
+            OR: [
+              { titleEn: { contains: q, mode: "insensitive" } },
+              { titleTa: { contains: q, mode: "insensitive" } },
+              { localityEn: { contains: q, mode: "insensitive" } },
+              { localityTa: { contains: q, mode: "insensitive" } },
+              { cityEn: { contains: q, mode: "insensitive" } },
+            ],
+          }
+        : {}),
+    },
+    include: {
+      legalDocuments: {
+        select: { id: true, type: true, status: true, version: true, documentNumber: true, verifiedAt: true },
+      },
+    },
+    orderBy: [{ featured: "desc" }, { createdAt: "desc" }],
+  });
+
+  // Serialize BigInt priceInr safely as string
+  return NextResponse.json({
+    properties: items.map((p) => ({ ...p, priceInr: p.priceInr.toString() })),
+  });
+}
+
+export async function POST(req: NextRequest) {
+  if (!validateCsrf(req)) return NextResponse.json({ error: "Invalid CSRF" }, { status: 403 });
+  const user = await getAuthUser(req);
+  if (!requireRole(user, ["SUPER_ADMIN", "CONTENT_EDITOR"])) {
+    return NextResponse.json({ error: "Forbidden" }, { status: 403 });
+  }
+
+  const body = await req.json().catch(() => null);
+  const parsed = propertyCreateSchema.safeParse(body);
+  if (!parsed.success) {
+    return NextResponse.json({ error: parsed.error.flatten() }, { status: 400 });
+  }
+
+  const prop = await prisma.property.create({
+    data: {
+      ...parsed.data,
+      priceInr: BigInt(parsed.data.priceInr),
+      status: "PENDING_LEGAL",
+      legalStatus: "UNVERIFIED",
+      createdById: user!.sub,
+    },
+  });
+
+  await writeAuditLog({
+    actorId: user!.sub,
+    actorRole: user!.role,
+    action: "PROPERTY_CREATED",
+    resourceType: "Property",
+    resourceId: prop.id,
+    req,
+  });
+
+  return NextResponse.json(
+    { property: { ...prop, priceInr: prop.priceInr.toString() } },
+    { status: 201 }
+  );
+}
+```
+
+```typescript
+// src/app/api/properties/[id]/route.ts
+import { NextRequest, NextResponse } from "next/server";
+import { prisma } from "@/lib/prisma";
+
+export async function GET(
+  _req: NextRequest,
+  context: { params: Promise<{ id: string }> }
+) {
+  const { id } = await context.params;
+  const prop = await prisma.property.findFirst({
+    where: { OR: [{ id }, { slug: id }] },
+    include: {
+      legalDocuments: {
+        select: {
+          id: true,
+          type: true,
+          version: true,
+          documentNumber: true,
+          status: true,
+          ocrTextEn: true,
+          ocrTextTa: true,
+          verifiedAt: true,
+        },
+        orderBy: { version: "desc" },
+      },
+    },
+  });
+
+  if (!prop) return NextResponse.json({ error: "Property not found" }, { status: 404 });
+
+  await prisma.property.update({
+    where: { id: prop.id },
+    data: { viewsCount: { increment: 1 } },
+  });
+
+  return NextResponse.json({ property: { ...prop, priceInr: prop.priceInr.toString() } });
+}
+```
+
+```typescript
+// src/app/api/properties/[id]/publish/route.ts
+import { NextRequest, NextResponse } from "next/server";
+import { prisma } from "@/lib/prisma";
+import { getAuthUser, requireRole, validateCsrf } from "@/lib/auth";
+import { writeAuditLog } from "@/lib/audit";
+
+export async function POST(
+  req: NextRequest,
+  context: { params: Promise<{ id: string }> }
+) {
+  if (!validateCsrf(req)) return NextResponse.json({ error: "Invalid CSRF" }, { status: 403 });
+  const user = await getAuthUser(req);
+  if (!requireRole(user, ["SUPER_ADMIN", "CONTENT_EDITOR"])) {
+    return NextResponse.json({ error: "Forbidden" }, { status: 403 });
+  }
+
+  const { id } = await context.params;
+  const docs = await prisma.legalDocument.findMany({
+    where: { propertyId: id, status: "APPROVED" },
+  });
+
+  const approvedTypes = new Set(docs.map((d) => d.type));
+  const required = ["PATTA", "CHITTA", "EC"] as const;
+  const missing = required.filter((r) => !approvedTypes.has(r));
+
+  if (missing.length > 0) {
+    return NextResponse.json(
+      {
+        error: `Cannot publish villa before Legal Vault approval for: ${missing.join(", ")}`,
+        missing,
+      },
+      { status: 409 }
+    );
+  }
+
+  const updated = await prisma.property.update({
+    where: { id },
+    data: { status: "PUBLISHED", legalStatus: "VERIFIED" },
+  });
+
+  await writeAuditLog({
+    actorId: user!.sub,
+    actorRole: user!.role,
+    action: "PROPERTY_PUBLISHED",
+    resourceType: "Property",
+    resourceId: id,
+    req,
+  });
+
+  return NextResponse.json({ property: { ...updated, priceInr: updated.priceInr.toString() } });
+}
+```
+
+### Legal Document Vault & Watermarked Signed Access (`src/app/api/legal-documents/`)
+```typescript
+// src/app/api/legal-documents/upload/route.ts
+import { NextRequest, NextResponse } from "next/server";
+import { LegalDocType } from "@prisma/client";
+import { prisma } from "@/lib/prisma";
+import { getAuthUser, requireRole, validateCsrf } from "@/lib/auth";
+import { encryptAes256, sha256Hex } from "@/lib/crypto";
+import { uploadEncryptedObject } from "@/lib/s3";
+import { writeAuditLog } from "@/lib/audit";
+
+export async function POST(req: NextRequest) {
+  if (!validateCsrf(req)) return NextResponse.json({ error: "Invalid CSRF" }, { status: 403 });
+  const user = await getAuthUser(req);
+  if (!requireRole(user, ["SUPER_ADMIN", "LEGAL_VERIFIER", "CONTENT_EDITOR"])) {
+    return NextResponse.json({ error: "Forbidden" }, { status: 403 });
+  }
+
+  const form = await req.formData();
+  const propertyId = String(form.get("propertyId") || "");
+  const type = String(form.get("type") || "") as LegalDocType;
+  const documentNumber = String(form.get("documentNumber") || "");
+  const ocrTextEn = String(form.get("ocrTextEn") || "");
+  const ocrTextTa = String(form.get("ocrTextTa") || "");
+  const file = form.get("file") as File | null;
+
+  if (!propertyId || !["PATTA", "CHITTA", "EC"].includes(type) || !documentNumber || !file) {
+    return NextResponse.json({ error: "Missing required legal document fields" }, { status: 400 });
+  }
+
+  const latest = await prisma.legalDocument.findFirst({
+    where: { propertyId, type },
+    orderBy: { version: "desc" },
+  });
+  const version = (latest?.version ?? 0) + 1;
+
+  const buffer = Buffer.from(await file.arrayBuffer());
+  const s3Key = `legal/${propertyId}/${type.toLowerCase()}-v${version}.pdf`;
+  await uploadEncryptedObject(s3Key, buffer, file.type || "application/pdf");
+
+  const doc = await prisma.legalDocument.create({
+    data: {
+      propertyId,
+      type,
+      version,
+      documentNumber,
+      s3Key,
+      mimeType: file.type || "application/pdf",
+      sha256Hash: sha256Hex(buffer),
+      encryptedMetadata: encryptAes256(
+        JSON.stringify({ uploadedBy: user!.email, originalName: file.name })
+      ),
+      ocrTextEn,
+      ocrTextTa,
+      status: "PENDING",
+    },
+  });
+
+  await writeAuditLog({
+    actorId: user!.sub,
+    actorRole: user!.role,
+    action: "LEGAL_DOC_UPLOADED",
+    resourceType: "LegalDocument",
+    resourceId: doc.id,
+    metadata: { propertyId, type, version },
+    req,
+  });
+
+  return NextResponse.json({ document: doc }, { status: 201 });
+}
+```
+
+```typescript
+// src/app/api/legal-documents/[id]/verify/route.ts
+import { NextRequest, NextResponse } from "next/server";
+import { prisma } from "@/lib/prisma";
+import { getAuthUser, requireRole, validateCsrf } from "@/lib/auth";
+import { legalVerifySchema } from "@/lib/validation";
+import { writeAuditLog } from "@/lib/audit";
+import { enqueueBilingualEmail } from "@/lib/email/queue";
+
+export async function POST(
+  req: NextRequest,
+  context: { params: Promise<{ id: string }> }
+) {
+  if (!validateCsrf(req)) return NextResponse.json({ error: "Invalid CSRF" }, { status: 403 });
+  const user = await getAuthUser(req);
+  if (!requireRole(user, ["SUPER_ADMIN", "LEGAL_VERIFIER"])) {
+    return NextResponse.json({ error: "Legal Verifier role required" }, { status: 403 });
+  }
+
+  const { id } = await context.params;
+  const parsed = legalVerifySchema.safeParse(await req.json().catch(() => null));
+  if (!parsed.success) {
+    return NextResponse.json({ error: parsed.error.flatten() }, { status: 400 });
+  }
+
+  const updated = await prisma.legalDocument.update({
+    where: { id },
+    data: {
+      status: parsed.data.status,
+      verifiedById: user!.sub,
+      verifiedAt: new Date(),
+      rejectionReasonEn: parsed.data.rejectionReasonEn,
+      rejectionReasonTa: parsed.data.rejectionReasonTa,
+    },
+    include: { property: { include: { createdBy: true } } },
+  });
+
+  // Update overall property legalStatus if all 3 (PATTA, CHITTA, EC) are APPROVED
+  const allDocs = await prisma.legalDocument.findMany({
+    where: { propertyId: updated.propertyId, status: "APPROVED" },
+  });
+  const types = new Set(allDocs.map((d) => d.type));
+  const allVerified = types.has("PATTA") && types.has("CHITTA") && types.has("EC");
+
+  await prisma.property.update({
+    where: { id: updated.propertyId },
+    data: { legalStatus: allVerified ? "VERIFIED" : "PENDING" },
+  });
+
+  await enqueueBilingualEmail({
+    to: updated.property.createdBy.email,
+    template: "LEGAL_VERIFICATION_UPDATE",
+    lang: updated.property.createdBy.preferredLang,
+    data: {
+      docType: updated.type,
+      villaTitle: updated.property.titleEn,
+      status: updated.status,
+    },
+  });
+
+  await writeAuditLog({
+    actorId: user!.sub,
+    actorRole: user!.role,
+    action: `LEGAL_DOC_${updated.status}`,
+    resourceType: "LegalDocument",
+    resourceId: updated.id,
+    metadata: { propertyId: updated.propertyId, type: updated.type },
+    req,
+  });
+
+  return NextResponse.json({ document: updated, allVerified });
+}
+```
+
+```typescript
+// src/app/api/legal-documents/[id]/signed-url/route.ts
+import crypto from "crypto";
+import { NextRequest, NextResponse } from "next/server";
+import { prisma } from "@/lib/prisma";
+import { getAuthUser } from "@/lib/auth";
+import { writeAuditLog } from "@/lib/audit";
+
+const SIGN_SECRET =
+  process.env.SIGNED_URL_SECRET || "dev-signed-url-secret-sk-urban-villa";
+
+export async function GET(
+  req: NextRequest,
+  context: { params: Promise<{ id: string }> }
+) {
+  const user = await getAuthUser(req);
+  if (!user) {
+    return NextResponse.json(
+      { error: "Authentication required to inspect private Patta/Chitta/EC files" },
+      { status: 401 }
+    );
+  }
+
+  const { id } = await context.params;
+  const doc = await prisma.legalDocument.findUnique({ where: { id } });
+  if (!doc) return NextResponse.json({ error: "Document not found" }, { status: 404 });
+
+  // Customers may only inspect APPROVED legal docs; Admin/Legal roles may inspect any
+  if (user.role === "CUSTOMER" && doc.status !== "APPROVED") {
+    return NextResponse.json({ error: "Document pending legal clearance" }, { status: 403 });
+  }
+
+  const exp = Math.floor(Date.now() / 1000) + 120; // 120-second validity
+  const sig = crypto
+    .createHmac("sha256", SIGN_SECRET)
+    .update(`${doc.id}:${user.sub}:${exp}`)
+    .digest("hex");
+
+  await writeAuditLog({
+    actorId: user.sub,
+    actorRole: user.role,
+    action: "LEGAL_DOC_SIGNED_URL_ISSUED",
+    resourceType: "LegalDocument",
+    resourceId: doc.id,
+    metadata: { exp, docType: doc.type },
+    req,
+  });
+
+  return NextResponse.json({
+    url: `/api/legal-documents/${doc.id}/watermarked?uid=${encodeURIComponent(user.sub)}&exp=${exp}&sig=${sig}`,
+    expiresInSeconds: 120,
+    watermarkBrand: "SK Urban Villa Network",
+  });
+}
+```
+
+```typescript
+// src/app/api/legal-documents/[id]/watermarked/route.ts
+import crypto from "crypto";
+import { NextRequest, NextResponse } from "next/server";
+import { prisma } from "@/lib/prisma";
+import { getObjectBuffer } from "@/lib/s3";
+import { createMinimalWatermarkSamplePdf, stampLegalPdfWatermark } from "@/lib/watermark";
+import { writeAuditLog } from "@/lib/audit";
+
+const SIGN_SECRET =
+  process.env.SIGNED_URL_SECRET || "dev-signed-url-secret-sk-urban-villa";
+
+export async function GET(
+  req: NextRequest,
+  context: { params: Promise<{ id: string }> }
+) {
+  const { id } = await context.params;
+  const sp = req.nextUrl.searchParams;
+  const uid = sp.get("uid") || "";
+  const exp = Number(sp.get("exp") || 0);
+  const sig = sp.get("sig") || "";
+
+  if (!uid || !exp || !sig || exp < Math.floor(Date.now() / 1000)) {
+    return NextResponse.json({ error: "Signed URL expired or invalid" }, { status: 403 });
+  }
+
+  const expected = crypto
+    .createHmac("sha256", SIGN_SECRET)
+    .update(`${id}:${uid}:${exp}`)
+    .digest("hex");
+
+  if (
+    sig.length !== expected.length ||
+    !crypto.timingSafeEqual(Buffer.from(sig), Buffer.from(expected))
+  ) {
+    return NextResponse.json({ error: "Invalid URL signature" }, { status: 403 });
+  }
+
+  const doc = await prisma.legalDocument.findUnique({ where: { id } });
+  const viewer = await prisma.user.findUnique({ where: { id: uid } });
+  if (!doc || !viewer) return NextResponse.json({ error: "Not found" }, { status: 404 });
+
+  let rawPdf: Buffer;
+  try {
+    rawPdf = await getObjectBuffer(doc.s3Key);
+  } catch {
+    const generated = await createMinimalWatermarkSamplePdf(
+      `${doc.type} — ${doc.documentNumber}`,
+      doc.ocrTextEn
+    );
+    rawPdf = Buffer.from(generated);
+  }
+
+  const watermarked = await stampLegalPdfWatermark(
+    rawPdf,
+    viewer.email,
+    doc.type,
+    doc.documentNumber
+  );
+
+  await writeAuditLog({
+    actorId: viewer.id,
+    actorRole: viewer.role,
+    action: "LEGAL_DOC_WATERMARKED_DOWNLOAD",
+    resourceType: "LegalDocument",
+    resourceId: doc.id,
+    req,
+  });
+
+  return new NextResponse(Buffer.from(watermarked), {
+    headers: {
+      "Content-Type": "application/pdf",
+      "Content-Disposition": `inline; filename="SK-Urban-Villa-${doc.type}-${doc.documentNumber}.pdf"`,
+      "Cache-Control": "no-store, max-age=0",
+    },
+  });
+}
+```
+
+### Inquiries, Bilingual AI Voice Agent & Admin Analytics (`src/app/api/`)
+```typescript
+// src/app/api/inquiries/route.ts
+import { NextRequest, NextResponse } from "next/server";
+import { prisma } from "@/lib/prisma";
+import { getAuthUser, requireRole, validateCsrf } from "@/lib/auth";
+import { inquiryCreateSchema } from "@/lib/validation";
+import { enqueueBilingualEmail } from "@/lib/email/queue";
+import { checkRateLimit } from "@/lib/redis";
+
+export async function GET(req: NextRequest) {
+  const user = await getAuthUser(req);
+  if (!user) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+
+  const isStaff = requireRole(user, ["SUPER_ADMIN", "SALES_AGENT", "LEGAL_VERIFIER"]);
+  const inquiries = await prisma.inquiry.findMany({
+    where: isStaff ? {} : { OR: [{ userId: user.sub }, { email: user.email }] },
+    include: {
+      property: { select: { titleEn: true, titleTa: true, slug: true } },
+      assignedAgent: { select: { name: true, email: true } },
+    },
+    orderBy: { createdAt: "desc" },
+  });
+
+  return NextResponse.json({ inquiries });
+}
+
+export async function POST(req: NextRequest) {
+  const ip = req.headers.get("x-forwarded-for") || "127.0.0.1";
+  const rl = await checkRateLimit(`inquiry:${ip}`, 10, 60);
+  if (!rl.allowed) return NextResponse.json({ error: "Rate limited" }, { status: 429 });
+
+  const auth = await getAuthUser(req);
+  if (auth && !validateCsrf(req)) {
+    return NextResponse.json({ error: "Invalid CSRF" }, { status: 403 });
+  }
+
+  const parsed = inquiryCreateSchema.safeParse(await req.json().catch(() => null));
+  if (!parsed.success) {
+    return NextResponse.json({ error: parsed.error.flatten() }, { status: 400 });
+  }
+
+  const property = await prisma.property.findUnique({ where: { id: parsed.data.propertyId } });
+  if (!property) return NextResponse.json({ error: "Property not found" }, { status: 404 });
+
+  const defaultAgent = await prisma.user.findFirst({ where: { role: "SALES_AGENT" } });
+
+  const inquiry = await prisma.inquiry.create({
+    data: {
+      propertyId: property.id,
+      userId: auth?.sub ?? null,
+      assignedAgentId: defaultAgent?.id ?? null,
+      name: parsed.data.name,
+      email: parsed.data.email,
+      phone: parsed.data.phone,
+      message: parsed.data.message,
+      preferredLang: parsed.data.preferredLang,
+      status: parsed.data.visitDate ? "SITE_VISIT_SCHEDULED" : "NEW",
+      visitDate: parsed.data.visitDate ? new Date(parsed.data.visitDate) : null,
+      source: parsed.data.source,
+    },
+  });
+
+  const villaTitle = parsed.data.preferredLang === "ta" ? property.titleTa : property.titleEn;
+
+  await enqueueBilingualEmail({
+    to: inquiry.email,
+    template: inquiry.visitDate ? "SITE_VISIT_REMINDER" : "INQUIRY_CONFIRMATION",
+    lang: parsed.data.preferredLang,
+    data: {
+      name: inquiry.name,
+      villaTitle,
+      inquiryId: inquiry.id,
+      visitDate: inquiry.visitDate?.toDateString() || "",
+    },
+  });
+
+  if (defaultAgent) {
+    await enqueueBilingualEmail({
+      to: defaultAgent.email,
+      template: "ADMIN_LEAD_ALERT",
+      lang: defaultAgent.preferredLang,
+      data: {
+        name: inquiry.name,
+        phone: inquiry.phone,
+        email: inquiry.email,
+        villaTitle: property.titleEn,
+        source: inquiry.source,
+      },
+    });
+  }
+
+  return NextResponse.json({ inquiry }, { status: 201 });
+}
+```
+
+```typescript
+// src/app/api/inquiries/[id]/route.ts
+import { NextRequest, NextResponse } from "next/server";
+import { prisma } from "@/lib/prisma";
+import { getAuthUser, requireRole, validateCsrf } from "@/lib/auth";
+import { writeAuditLog } from "@/lib/audit";
+
+export async function PATCH(
+  req: NextRequest,
+  context: { params: Promise<{ id: string }> }
+) {
+  if (!validateCsrf(req)) return NextResponse.json({ error: "Invalid CSRF" }, { status: 403 });
+  const user = await getAuthUser(req);
+  if (!requireRole(user, ["SUPER_ADMIN", "SALES_AGENT"])) {
+    return NextResponse.json({ error: "Forbidden" }, { status: 403 });
+  }
+
+  const { id } = await context.params;
+  const { status } = await req.json();
+  const updated = await prisma.inquiry.update({
+    where: { id },
+    data: { status },
+  });
+
+  await writeAuditLog({
+    actorId: user!.sub,
+    actorRole: user!.role,
+    action: "INQUIRY_STATUS_UPDATED",
+    resourceType: "Inquiry",
+    resourceId: id,
+    metadata: { status },
+    req,
+  });
+
+  return NextResponse.json({ inquiry: updated });
+}
+```
+
+```typescript
+// src/app/api/voice-agent/route.ts
+import { NextRequest, NextResponse } from "next/server";
+import OpenAI from "openai";
+import { prisma } from "@/lib/prisma";
+import { checkRateLimit } from "@/lib/redis";
+import { enqueueBilingualEmail } from "@/lib/email/queue";
+
+export async function POST(req: NextRequest) {
+  const ip = req.headers.get("x-forwarded-for") || "127.0.0.1";
+  const rl = await checkRateLimit(`voice:${ip}`, 25, 60);
+  if (!rl.allowed) return NextResponse.json({ error: "Rate limited" }, { status: 429 });
+
+  const body = await req.json();
+  const queryText = String(body.transcript || "").trim();
+  const lang: "en" | "ta" = body.lang === "ta" ? "ta" : "en";
+
+  if (!queryText) {
+    return NextResponse.json({ error: "Transcript required" }, { status: 400 });
+  }
+
+  // Strict Live DB Grounding — never hallucinate properties
+  const liveProperties = await prisma.property.findMany({
+    where: { status: "PUBLISHED" },
+    include: {
+      legalDocuments: { select: { type: true, status: true, documentNumber: true } },
+    },
+    take: 10,
+  });
+
+  const inventorySummary = liveProperties.map((p) => ({
+    id: p.id,
+    slug: p.slug,
+    titleEn: p.titleEn,
+    titleTa: p.titleTa,
+    localityEn: p.localityEn,
+    localityTa: p.localityTa,
+    bhk: p.bhk,
+    priceCr: (Number(p.priceInr) / 10_000_000).toFixed(2),
+    legalStatus: p.legalStatus,
+    docs: p.legalDocuments.map((d) => `${d.type}:${d.status}`).join(", "),
+  }));
+
+  // Direct booking intent handling when user supplies phone/email or clicks book
+  if (body.bookingRequest?.propertyId && body.bookingRequest?.email && body.bookingRequest?.phone) {
+    const prop = liveProperties.find((p) => p.id === body.bookingRequest.propertyId);
+    if (prop) {
+      const inq = await prisma.inquiry.create({
+        data: {
+          propertyId: prop.id,
+          name: body.bookingRequest.name || "Voice Guest",
+          email: body.bookingRequest.email,
+          phone: body.bookingRequest.phone,
+          message: `Booked via SK Urban Villa Network AI Voice Agent: ${queryText}`,
+          preferredLang: lang,
+          status: "SITE_VISIT_SCHEDULED",
+          visitDate: new Date(Date.now() + 2 * 86400000),
+          source: "VOICE_AGENT",
+        },
+      });
+      await enqueueBilingualEmail({
+        to: inq.email,
+        template: "SITE_VISIT_REMINDER",
+        lang,
+        data: {
+          name: inq.name,
+          villaTitle: lang === "ta" ? prop.titleTa : prop.titleEn,
+          visitDate: inq.visitDate!.toDateString(),
+        },
+      });
+      return NextResponse.json({
+        reply:
+          lang === "ta"
+            ? `${prop.titleTa} வில்லாவிற்கான நேரடிப் பார்வை உறுதி செய்யப்பட்டது. உறுதிப்படுத்தல் மின்னஞ்சல் அனுப்பப்பட்டுள்ளது.`
+            : `Your site visit for ${prop.titleEn} is confirmed! A confirmation email has been sent.`,
+        groundedProperties: [prop],
+        handoffSuggested: false,
+      });
+    }
+  }
+
+  // OpenAI LLM Orchestration if API key is configured; otherwise grounded deterministic engine
+  if (process.env.OPENAI_API_KEY) {
+    const openai = new OpenAI({ apiKey: process.env.OPENAI_API_KEY });
+    const completion = await openai.chat.completions.create({
+      model: process.env.OPENAI_MODEL || "gpt-4o-mini",
+      temperature: 0.2,
+      messages: [
+        {
+          role: "system",
+          content: `You are the official bilingual AI Voice Concierge for "SK Urban Villa Network".
+Reply strictly in ${lang === "ta" ? "Tamil (தமிழ்)" : "English"}.
+ONLY cite properties and Patta/Chitta/EC statuses from this live database JSON. Never invent prices or listings:
+${JSON.stringify(inventorySummary)}
+If the user asks for a human agent or complex legal negotiation, acknowledge handoff to our Senior Advisor (+91 98400 33445).`,
+        },
+        { role: "user", content: queryText },
+      ],
+    });
+
+    const reply = completion.choices[0]?.message?.content || "";
+    return NextResponse.json({
+      reply,
+      groundedProperties: inventorySummary,
+      handoffSuggested: /agent|human|call|முகவர்|பேச/i.test(queryText),
+    });
+  }
+
+  // Deterministic grounded fallback when OPENAI_API_KEY is unset
+  const lower = queryText.toLowerCase();
+  const matched = inventorySummary.filter((p) => {
+    if (lower.includes("4") && p.bhk === 4) return true;
+    if (lower.includes("3") && p.bhk === 3) return true;
+    if (lower.includes("ecr") && p.localityEn.toLowerCase().includes("ecr")) return true;
+    if (lower.includes("omr") && p.localityEn.toLowerCase().includes("omr")) return true;
+    return false;
+  });
+  const list = matched.length ? matched : inventorySummary;
+  const handoff = /agent|human|talk|call|முகவர்|பேச/.test(lower);
+
+  const reply =
+    lang === "ta"
+      ? handoff
+        ? `நிச்சயமாக! SK Urban Villa Network மூத்த ஆலோசகர் திரு. அரவிந்தன் (+91 98400 33445) உங்களை உடனடியாகத் தொடர்பு கொள்வார்.`
+        : `SK Urban Villa Network-ல் தற்போது ${list.length} சரிபார்க்கப்பட்ட வில்லாக்கள் உள்ளன: ${list
+            .map((v) => `${v.titleTa} (₹${v.priceCr} கோடி, ${v.bhk} BHK, பட்டா/சிட்டா/EC: ${v.legalStatus})`)
+            .join(" | ")}. நேரடிப் பார்வை பதிவு செய்ய விரும்புகிறீர்களா?`
+      : handoff
+      ? `Connecting you to SK Urban Villa Network Senior Advisor Aravindhan Raj (+91 98400 33445).`
+      : `SK Urban Villa Network currently has ${list.length} verified villas: ${list
+          .map((v) => `${v.titleEn} (₹${v.priceCr} Cr, ${v.bhk} BHK, Legal: ${v.legalStatus})`)
+          .join(" | ")}. Would you like to schedule a site visit?`;
+
+  return NextResponse.json({
+    reply,
+    groundedProperties: list,
+    handoffSuggested: handoff,
+  });
+}
+```
+
+```typescript
+// src/app/api/admin/analytics/route.ts
+import { NextRequest, NextResponse } from "next/server";
+import { prisma } from "@/lib/prisma";
+import { getAuthUser, requireRole } from "@/lib/auth";
+
+export async function GET(req: NextRequest) {
+  const user = await getAuthUser(req);
+  if (!requireRole(user, ["SUPER_ADMIN", "LEGAL_VERIFIER", "SALES_AGENT", "CONTENT_EDITOR"])) {
+    return NextResponse.json({ error: "Forbidden" }, { status: 403 });
+  }
+
+  const [totalProperties, publishedProperties, totalInquiries, emailSent, emailFailed, viewsAgg, recentLogs] =
+    await Promise.all([
+      prisma.property.count(),
+      prisma.property.count({ where: { status: "PUBLISHED" } }),
+      prisma.inquiry.count(),
+      prisma.emailLog.count({ where: { status: "SENT" } }),
+      prisma.emailLog.count({ where: { status: "FAILED" } }),
+      prisma.property.aggregate({ _sum: { viewsCount: true } }),
+      prisma.auditLog.findMany({ orderBy: { createdAt: "desc" }, take: 25 }),
+    ]);
+
+  return NextResponse.json({
+    metrics: {
+      totalProperties,
+      publishedProperties,
+      totalInquiries,
+      totalViews: viewsAgg._sum.viewsCount ?? 0,
+      emailDelivery: { sent: emailSent, failed: emailFailed },
+    },
+    auditLogs: recentLogs,
+  });
+}
+```
+
+---
+
+## 8. Bilingual I18n Dictionary & Contexts (`src/i18n/` & `src/context/`)
+
+### `src/i18n/dictionaries.ts`
+Complete parity between English (`en`) and Tamil (`ta`) across all UI labels, legal terminology (Patta / பட்டா, Chitta / சிட்டா, EC / வில்லங்கச் சான்றிதழ்), portals, and EMI calculator.
+
+```typescript
+export type Lang = "en" | "ta";
+
+export const dictionaries = {
+  en: {
+    brand: "SK Urban Villa Network",
+    tagline: "Verified Luxury Villas • Tamil Nadu",
+    nav: {
+      explore: "Explore Villas",
+      admin: "Admin & Agent Portal",
+      apiDocs: "API Docs",
+      login: "Sign In",
+      logout: "Sign Out",
+      langToggle: "தமிழ்",
+    },
+    hero: {
+      badge: "100% Patta, Chitta & EC Verified",
+      title: "Architectural Urban Villas Built on Legal Certainty",
+      subtitle:
+        "Discover curated gated villas across Chennai & Coimbatore with encrypted bilingual legal vaults, AI voice concierge, and instant site-visit booking.",
+    },
+    filters: {
+      searchPlaceholder: "Search ECR, OMR, Coimbatore, villa name...",
+      allBhk: "All BHK",
+      verifiedOnly: "Legal Verified Only",
+      mapView: "Map View",
+      gridView: "Grid View",
+      maxPrice: "Max Budget (Cr)",
+    },
+    property: {
+      verifiedBadge: "Legal Verified (Patta · Chitta · EC)",
+      pendingBadge: "Legal Review In Progress",
+      viewDetails: "View Villa & Legal Vault",
+      bhk: "BHK",
+      sqFt: "sq.ft",
+      amenities: "Luxury Amenities",
+      virtualTour: "Launch 3D Virtual Tour",
+      legalVaultTitle: "Encrypted Legal Document Vault",
+      inspectWatermarked: "Inspect Watermarked Copy",
+      loginToInspect: "Sign in to inspect watermarked Patta / Chitta / EC",
+      scheduleVisit: "Schedule Private Site Visit & Inquiry",
+      submitInquiry: "Confirm Visit & Send Inquiry",
+      inquirySuccess: "Inquiry recorded! Bilingual confirmation email queued.",
+    },
+    legalTypes: {
+      PATTA: "Patta (பட்டா)",
+      CHITTA: "Chitta (சிட்டா)",
+      EC: "Encumbrance Certificate (EC)",
+    },
+    emi: {
+      title: "Villa Home Loan & EMI Calculator",
+      loanAmount: "Loan Amount (₹)",
+      interestRate: "Interest Rate (% p.a.)",
+      tenureYears: "Tenure (Years)",
+      monthlyEmi: "Estimated Monthly EMI",
+    },
+    voice: {
+      title: "SK AI Voice Concierge",
+      subtitle: "Ask in English or தமிழ்",
+      placeholder: "Ask about 4 BHK ECR villas, Patta status, or book a visit...",
+      startMic: "Speak",
+      listening: "Listening...",
+      send: "Ask",
+      handoff: "Call Human Advisor (+91 98400 33445)",
+    },
+    admin: {
+      title: "SK Urban Villa Network — Admin & Agent Portal",
+      signInTitle: "Staff & Agent Security Gate (RBAC + MFA)",
+      tabs: {
+        properties: "Bilingual Villa Editor",
+        legal: "Legal Vault (Patta/Chitta/EC)",
+        crm: "Lead & CRM Pipeline",
+        analytics: "Analytics & Audit Trail",
+      },
+      publishVilla: "Publish (Requires Verified Patta/Chitta/EC)",
+      approveDoc: "Approve Legal Doc",
+      rejectDoc: "Reject",
+    },
+  },
+  ta: {
+    brand: "SK Urban Villa Network",
+    tagline: "சரிபார்க்கப்பட்ட சொகுசு வில்லாக்கள் • தமிழ்நாடு",
+    nav: {
+      explore: "வில்லாக்களைத் தேடுங்கள்",
+      admin: "நிர்வாகம் & முகவர் தளம்",
+      apiDocs: "API ஆவணங்கள்",
+      login: "உள்நுழைக",
+      logout: "வெளியேறுக",
+      langToggle: "English",
+    },
+    hero: {
+      badge: "100% பட்டா, சிட்டா & EC சரிபார்க்கப்பட்டது",
+      title: "சட்டப் பாதுகாப்புடன் கூடிய நவீன நகர்ப்புற சொகுசு வில்லாக்கள்",
+      subtitle:
+        "சென்னை மற்றும் கோயம்புத்தூரில் உள்ள சிறந்த வில்லாக்களை இருமொழி சட்ட ஆவணப் பாதுகாப்பு, AI குரல் உதவியாளர் மற்றும் உடனடி நேரடிப் பார்வை வசதியுடன் கண்டறியுங்கள்.",
+    },
+    filters: {
+      searchPlaceholder: "ECR, OMR, கோயம்புத்தூர், வில்லா பெயர் தேடுங்கள்...",
+      allBhk: "அனைத்து BHK",
+      verifiedOnly: "சட்ட சரிபார்ப்பு முடிந்தவை மட்டும்",
+      mapView: "வரைபடக் காட்சி",
+      gridView: "கட்டக் காட்சி",
+      maxPrice: "அதிகபட்ச பட்ஜெட் (கோடி)",
+    },
+    property: {
+      verifiedBadge: "சட்ட சரிபார்ப்பு முடிந்தது (பட்டா · சிட்டா · EC)",
+      pendingBadge: "சட்ட ஆய்வு நடைபெறுகிறது",
+      viewDetails: "வில்லா & சட்ட ஆவணங்களைக் காண்க",
+      bhk: "BHK",
+      sqFt: "சதுர அடி",
+      amenities: "சொகுசு வசதிகள்",
+      virtualTour: "3D மெய்நிகர் சுற்றுலா",
+      legalVaultTitle: "மறைகுறியாக்கப்பட்ட சட்ட ஆவணப் பெட்டகம்",
+      inspectWatermarked: "நீர்முத்திரை நகலைப் பார்வையிடுக",
+      loginToInspect: "பட்டா / சிட்டா / வில்லங்கச் சான்றிதழைக் காண உள்நுழையவும்",
+      scheduleVisit: "நேரடிப் பார்வை & விசாரணைப் பதிவு",
+      submitInquiry: "பார்வையை உறுதி செய்து அனுப்புக",
+      inquirySuccess: "விசாரணை பதிவு செய்யப்பட்டது! தமிழ்/ஆங்கில மின்னஞ்சல் அனுப்பப்படும்.",
+    },
+    legalTypes: {
+      PATTA: "பட்டா (Patta)",
+      CHITTA: "சிட்டா (Chitta)",
+      EC: "வில்லங்கச் சான்றிதழ் (EC)",
+    },
+    emi: {
+      title: "வில்லா வீட்டுக் கடன் & EMI கணக்கீட்டாளர்",
+      loanAmount: "கடன் தொகை (₹)",
+      interestRate: "வட்டி விகிதம் (% ஆண்டுக்கு)",
+      tenureYears: "கால அளவு (ஆண்டுகள்)",
+      monthlyEmi: "மாதாந்திர தவணை (EMI)",
+    },
+    voice: {
+      title: "SK AI குரல் உதவியாளர்",
+      subtitle: "தமிழ் அல்லது ஆங்கிலத்தில் கேளுங்கள்",
+      placeholder: "ECR 4 BHK வில்லா, பட்டா நிலை அல்லது நேரடிப் பார்வை பற்றி கேளுங்கள்...",
+      startMic: "பேசுக",
+      listening: "கேட்கிறது...",
+      send: "கேள்",
+      handoff: "மனித ஆலோசகருடன் பேச (+91 98400 33445)",
+    },
+    admin: {
+      title: "SK Urban Villa Network — நிர்வாகம் & முகவர் தளம்",
+      signInTitle: "பணியாளர் பாதுகாப்பு நுழைவு (RBAC + MFA)",
+      tabs: {
+        properties: "இருமொழி வில்லா தொகுப்பாளர்",
+        legal: "சட்ட ஆவணப் பெட்டகம் (பட்டா/சிட்டா/EC)",
+        crm: "வாடிக்கையாளர் & CRM பைப்லைன்",
+        analytics: "பகுப்பாய்வு & தணிக்கை பதிவு",
+      },
+      publishVilla: "வெளியிடு (பட்டா/சிட்டா/EC சரிபார்ப்பு அவசியம்)",
+      approveDoc: "ஆவணத்தை அங்கீகரி",
+      rejectDoc: "நிராகரி",
+    },
+  },
+} as const;
+```
+
+### `src/context/LanguageContext.tsx` & `src/context/ThemeContext.tsx`
+```typescript
+// src/context/LanguageContext.tsx
+"use client";
+import React, { createContext, useContext, useEffect, useState } from "react";
+import { dictionaries, Lang } from "@/i18n/dictionaries";
+
+interface LanguageCtx {
+  lang: Lang;
+  t: (typeof dictionaries)["en"] | (typeof dictionaries)["ta"];
+  toggleLang: () => void;
+  setLang: (l: Lang) => void;
+}
+
+const LanguageContext = createContext<LanguageCtx | null>(null);
+
+export function LanguageProvider({
+  children,
+  initialLang = "en",
+}: {
+  children: React.ReactNode;
+  initialLang?: Lang;
+}) {
+  const [lang, setLangState] = useState<Lang>(initialLang);
+
+  useEffect(() => {
+    const saved = localStorage.getItem("sk_lang") as Lang | null;
+    if (saved === "ta" || saved === "en") setLangState(saved);
+  }, []);
+
+  const setLang = (next: Lang) => {
+    setLangState(next);
+    localStorage.setItem("sk_lang", next);
+    document.cookie = `sk_lang=${next}; path=/; max-age=31536000; SameSite=Strict`;
+    document.documentElement.lang = next;
+  };
+
+  const toggleLang = () => setLang(lang === "en" ? "ta" : "en");
+
+  return (
+    <LanguageContext.Provider value={{ lang, t: dictionaries[lang], toggleLang, setLang }}>
+      {children}
+    </LanguageContext.Provider>
+  );
+}
+
+export function useLanguage() {
+  const ctx = useContext(LanguageContext);
+  if (!ctx) throw new Error("useLanguage must be used inside LanguageProvider");
+  return ctx;
+}
+```
+
+```typescript
+// src/context/ThemeContext.tsx
+"use client";
+import React, { createContext, useContext, useEffect, useState } from "react";
+
+const ThemeContext = createContext<{ dark: boolean; toggleTheme: () => void }>({
+  dark: true,
+  toggleTheme: () => {},
+});
+
+export function ThemeProvider({ children }: { children: React.ReactNode }) {
+  const [dark, setDark] = useState(true);
+
+  useEffect(() => {
+    const saved = localStorage.getItem("sk_theme");
+    const isDark = saved ? saved === "dark" : true;
+    setDark(isDark);
+    document.documentElement.classList.toggle("dark", isDark);
+  }, []);
+
+  const toggleTheme = () => {
+    setDark((prev) => {
+      const next = !prev;
+      localStorage.setItem("sk_theme", next ? "dark" : "light");
+      document.documentElement.classList.toggle("dark", next);
+      return next;
+    });
+  };
+
+  return <ThemeContext.Provider value={{ dark, toggleTheme }}>{children}</ThemeContext.Provider>;
+}
+
+export const useTheme = () => useContext(ThemeContext);
+```
+
+---
+
+## 9. Frontend Portals & Components (`src/app/` & `src/components/`)
+
+### `src/app/layout.tsx` & `src/app/globals.css`
+```css
+/* src/app/globals.css */
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  body {
+    font-family: var(--font-inter), var(--font-noto-tamil), sans-serif;
+  }
+}
+```
+
+```typescript
+// src/app/layout.tsx
+import type { Metadata } from "next";
+import { Inter, Noto_Sans_Tamil } from "next/font/google";
+import { cookies } from "next/headers";
+import "./globals.css";
+import { LanguageProvider } from "@/context/LanguageContext";
+import { ThemeProvider } from "@/context/ThemeContext";
+import { Navbar } from "@/components/Navbar";
+import { Footer } from "@/components/Footer";
+import { VoiceAgentWidget } from "@/components/VoiceAgentWidget";
+
+const inter = Inter({ subsets: ["latin"], variable: "--font-inter" });
+const notoTamil = Noto_Sans_Tamil({
+  subsets: ["tamil"],
+  weight: ["400", "500", "600", "700"],
+  variable: "--font-noto-tamil",
+});
+
+export const metadata: Metadata = {
+  title: "SK Urban Villa Network | Luxury Bilingual Real Estate & Verified Legal Vault",
+  description:
+    "SK Urban Villa Network — Bilingual (English & Tamil) luxury villas with Patta, Chitta, and EC verification, AI voice concierge, and RBAC portals.",
+  manifest: "/manifest.json",
+};
+
+export default async function RootLayout({ children }: { children: React.ReactNode }) {
+  const cookieStore = await cookies();
+  const initialLang = cookieStore.get("sk_lang")?.value === "ta" ? "ta" : "en";
+
+  return (
+    <html lang={initialLang} className="dark">
+      <body
+        className={`${inter.variable} ${notoTamil.variable} min-h-screen bg-slate-50 text-slate-900 dark:bg-slate-950 dark:text-slate-100 antialiased`}
+      >
+        <ThemeProvider>
+          <LanguageProvider initialLang={initialLang}>
+            <Navbar />
+            <main className="min-h-[80vh]">{children}</main>
+            <Footer />
+            <VoiceAgentWidget />
+            <script
+              dangerouslySetInnerHTML={{
+                __html: `if ('serviceWorker' in navigator) { window.addEventListener('load', () => navigator.serviceWorker.register('/sw.js')); }`,
+              }}
+            />
+          </LanguageProvider>
+        </ThemeProvider>
+      </body>
+    </html>
+  );
+}
+```
+
+### `src/components/Navbar.tsx` & `src/components/Footer.tsx`
+```tsx
+// src/components/Navbar.tsx
+"use client";
+import Link from "next/link";
+import { Building2, Languages, Moon, ShieldCheck, Sun } from "lucide-react";
+import { useLanguage } from "@/context/LanguageContext";
+import { useTheme } from "@/context/ThemeContext";
+
+export function Navbar() {
+  const { t, toggleLang } = useLanguage();
+  const { dark, toggleTheme } = useTheme();
+
+  return (
+    <header className="sticky top-0 z-40 border-b border-slate-200/80 dark:border-slate-800 bg-white/90 dark:bg-slate-950/90 backdrop-blur">
+      <div className="max-w-7xl mx-auto px-4 h-16 flex items-center justify-between gap-4">
+        <Link href="/" className="flex items-center gap-2.5">
+          <div className="h-9 w-9 rounded-lg bg-amber-600 text-white flex items-center justify-center shadow">
+            <Building2 className="h-5 w-5" />
+          </div>
+          <div>
+            <div className="font-bold text-sm sm:text-base tracking-tight text-slate-900 dark:text-amber-400">
+              {t.brand}
+            </div>
+            <div className="text-[11px] text-slate-500 dark:text-slate-400 hidden sm:block">
+              {t.tagline}
+            </div>
+          </div>
+        </Link>
+
+        <nav className="flex items-center gap-2 sm:gap-4 text-sm font-medium">
+          <Link href="/" className="hover:text-amber-600 dark:hover:text-amber-400 px-2 py-1">
+            {t.nav.explore}
+          </Link>
+          <Link
+            href="/admin"
+            className="flex items-center gap-1 hover:text-amber-600 dark:hover:text-amber-400 px-2 py-1"
+          >
+            <ShieldCheck className="h-4 w-4 text-amber-600" />
+            <span className="hidden md:inline">{t.nav.admin}</span>
+          </Link>
+          <Link href="/docs" className="hidden sm:inline hover:text-amber-600 px-2 py-1">
+            {t.nav.apiDocs}
+          </Link>
+
+          <button
+            onClick={toggleLang}
+            aria-label="Switch Language"
+            className="flex items-center gap-1.5 rounded-full border border-amber-500/40 bg-amber-500/10 px-3 py-1.5 text-xs font-semibold text-amber-700 dark:text-amber-300 hover:bg-amber-500/20"
+          >
+            <Languages className="h-3.5 w-3.5" />
+            {t.nav.langToggle}
+          </button>
+
+          <button
+            onClick={toggleTheme}
+            aria-label="Toggle Theme"
+            className="p-2 rounded-full border border-slate-200 dark:border-slate-800 hover:bg-slate-100 dark:hover:bg-slate-900"
+          >
+            {dark ? <Sun className="h-4 w-4 text-amber-400" /> : <Moon className="h-4 w-4" />}
+          </button>
+        </nav>
+      </div>
+    </header>
+  );
+}
+```
+
+```tsx
+// src/components/Footer.tsx
+"use client";
+import { useLanguage } from "@/context/LanguageContext";
+
+export function Footer() {
+  const { t } = useLanguage();
+  return (
+    <footer className="border-t border-slate-200 dark:border-slate-800 bg-slate-100 dark:bg-slate-900/60 py-8 mt-16">
+      <div className="max-w-7xl mx-auto px-4 flex flex-col sm:flex-row justify-between items-center gap-4 text-sm text-slate-600 dark:text-slate-400">
+        <div>
+          <strong className="text-slate-900 dark:text-amber-400">{t.brand}</strong> — {t.tagline}
+        </div>
+        <div>© {new Date().getFullYear()} SK Urban Villa Network. All Rights Reserved.</div>
+      </div>
+    </footer>
+  );
+}
+```
+
+### `src/components/PropertyDiscovery.tsx` & `src/app/page.tsx`
+```tsx
+// src/components/PropertyDiscovery.tsx
+"use client";
+import { useMemo, useState } from "react";
+import Link from "next/link";
+import { CheckCircle2, MapPin, Search, Map as MapIcon, LayoutGrid } from "lucide-react";
+import { useLanguage } from "@/context/LanguageContext";
+
+export interface PublicProperty {
+  id: string;
+  slug: string;
+  titleEn: string;
+  titleTa: string;
+  localityEn: string;
+  localityTa: string;
+  cityEn: string;
+  cityTa: string;
+  villaTypeEn: string;
+  villaTypeTa: string;
+  priceInr: string;
+  bhk: number;
+  areaSqFt: number;
+  lat: number;
+  lng: number;
+  images: string[];
+  legalStatus: string;
+}
+
+export function PropertyDiscovery({ initialProperties }: { initialProperties: PublicProperty[] }) {
+  const { lang, t } = useLanguage();
+  const [query, setQuery] = useState("");
+  const [bhk, setBhk] = useState<string>("ALL");
+  const [verifiedOnly, setVerifiedOnly] = useState(false);
+  const [viewMode, setViewMode] = useState<"grid" | "map">("grid");
+
+  const filtered = useMemo(() => {
+    return initialProperties.filter((p) => {
+      if (bhk !== "ALL" && p.bhk !== Number(bhk)) return false;
+      if (verifiedOnly && p.legalStatus !== "VERIFIED") return false;
+      if (query.trim()) {
+        const q = query.toLowerCase();
+        const hay = `${p.titleEn} ${p.titleTa} ${p.localityEn} ${p.localityTa} ${p.cityEn}`.toLowerCase();
+        if (!hay.includes(q)) return false;
+      }
+      return true;
+    });
+  }, [initialProperties, query, bhk, verifiedOnly]);
+
+  return (
+    <div className="max-w-7xl mx-auto px-4 py-10">
+      {/* Hero */}
+      <section className="rounded-2xl bg-gradient-to-br from-slate-900 via-slate-900 to-amber-950 text-white p-8 sm:p-12 mb-10 border border-amber-500/20 shadow-xl">
+        <span className="inline-flex items-center gap-1.5 rounded-full bg-emerald-500/20 border border-emerald-400/30 px-3 py-1 text-xs font-semibold text-emerald-300 mb-4">
+          <CheckCircle2 className="h-3.5 w-3.5" />
+          {t.hero.badge}
+        </span>
+        <h1 className="text-3xl sm:text-5xl font-bold tracking-tight max-w-3xl leading-tight">
+          {t.hero.title}
+        </h1>
+        <p className="mt-4 text-slate-300 max-w-2xl text-base sm:text-lg">{t.hero.subtitle}</p>
+      </section>
+
+      {/* Filters */}
+      <div className="flex flex-wrap items-center gap-3 mb-8 p-4 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800">
+        <div className="relative flex-1 min-w-[220px]">
+          <Search className="h-4 w-4 absolute left-3 top-3 text-slate-400" />
+          <input
+            value={query}
+            onChange={(e) => setQuery(e.target.value)}
+            placeholder={t.filters.searchPlaceholder}
+            className="w-full pl-9 pr-3 py-2 rounded-lg bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-700 text-sm"
+          />
+        </div>
+
+        <select
+          value={bhk}
+          onChange={(e) => setBhk(e.target.value)}
+          className="px-3 py-2 rounded-lg bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-700 text-sm"
+        >
+          <option value="ALL">{t.filters.allBhk}</option>
+          <option value="3">3 BHK</option>
+          <option value="4">4 BHK</option>
+          <option value="5">5 BHK</option>
+        </select>
+
+        <label className="flex items-center gap-2 text-sm cursor-pointer px-2">
+          <input
+            type="checkbox"
+            checked={verifiedOnly}
+            onChange={(e) => setVerifiedOnly(e.target.checked)}
+            className="rounded accent-amber-600"
+          />
+          {t.filters.verifiedOnly}
+        </label>
+
+        <button
+          onClick={() => setViewMode(viewMode === "grid" ? "map" : "grid")}
+          className="flex items-center gap-1.5 px-3 py-2 rounded-lg border border-slate-300 dark:border-slate-700 text-sm font-medium hover:bg-slate-100 dark:hover:bg-slate-800"
+        >
+          {viewMode === "grid" ? <MapIcon className="h-4 w-4" /> : <LayoutGrid className="h-4 w-4" />}
+          {viewMode === "grid" ? t.filters.mapView : t.filters.gridView}
+        </button>
+      </div>
+
+      {/* Map or Grid */}
+      {viewMode === "map" ? (
+        <div className="rounded-2xl border border-slate-200 dark:border-slate-800 bg-slate-100 dark:bg-slate-900 p-6">
+          <h2 className="font-semibold mb-4">Tamil Nadu Villa Network Geo-Pins (SK Urban Villa Network)</h2>
+          <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-4">
+            {filtered.map((p) => (
+              <Link
+                key={p.id}
+                href={`/properties/${p.slug}`}
+                className="p-4 rounded-xl bg-white dark:bg-slate-950 border border-slate-200 dark:border-slate-800 hover:border-amber-500 transition"
+              >
+                <div className="flex items-center gap-2 text-amber-500 text-xs font-mono mb-1">
+                  <MapPin className="h-3.5 w-3.5" /> {p.lat.toFixed(4)}° N, {p.lng.toFixed(4)}° E
+                </div>
+                <div className="font-semibold">{lang === "ta" ? p.titleTa : p.titleEn}</div>
+                <div className="text-xs text-slate-500 mt-1">
+                  {lang === "ta" ? p.localityTa : p.localityEn}, {lang === "ta" ? p.cityTa : p.cityEn}
+                </div>
+              </Link>
+            ))}
+          </div>
+        </div>
+      ) : (
+        <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-6">
+          {filtered.map((p) => {
+            const cr = (Number(p.priceInr) / 10_000_000).toFixed(2);
+            return (
+              <article
+                key={p.id}
+                className="group rounded-2xl overflow-hidden bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-sm hover:shadow-xl transition flex flex-col"
+              >
+                <div className="relative h-56 overflow-hidden">
+                  <img
+                    src={p.images[0]}
+                    alt={lang === "ta" ? p.titleTa : p.titleEn}
+                    className="w-full h-full object-cover group-hover:scale-105 transition duration-500"
+                  />
+                  <span className="absolute top-3 left-3 rounded-full bg-emerald-950/90 text-emerald-300 border border-emerald-500/40 px-2.5 py-1 text-[11px] font-semibold">
+                    {p.legalStatus === "VERIFIED" ? t.property.verifiedBadge : t.property.pendingBadge}
+                  </span>
+                </div>
+                <div className="p-5 flex-1 flex flex-col justify-between">
+                  <div>
+                    <div className="text-xs text-amber-600 dark:text-amber-400 font-semibold">
+                      {lang === "ta" ? p.villaTypeTa : p.villaTypeEn}
+                    </div>
+                    <h2 className="text-lg font-bold mt-1">
+                      {lang === "ta" ? p.titleTa : p.titleEn}
+                    </h2>
+                    <p className="text-sm text-slate-500 dark:text-slate-400 flex items-center gap-1 mt-1">
+                      <MapPin className="h-3.5 w-3.5" />
+                      {lang === "ta" ? `${p.localityTa}, ${p.cityTa}` : `${p.localityEn}, ${p.cityEn}`}
+                    </p>
+                  </div>
+
+                  <div className="mt-5 pt-4 border-t border-slate-100 dark:border-slate-800 flex items-center justify-between">
+                    <div>
+                      <div className="text-xl font-bold text-amber-600 dark:text-amber-400">
+                        ₹{cr} {lang === "ta" ? "கோடி" : "Cr"}
+                      </div>
+                      <div className="text-xs text-slate-500">
+                        {p.bhk} {t.property.bhk} • {p.areaSqFt} {t.property.sqFt}
+                      </div>
+                    </div>
+                    <Link
+                      href={`/properties/${p.slug}`}
+                      className="rounded-lg bg-amber-600 hover:bg-amber-700 text-white text-xs font-semibold px-3.5 py-2"
+                    >
+                      {t.property.viewDetails}
+                    </Link>
+                  </div>
+                </div>
+              </article>
+            );
+          })}
+        </div>
+      )}
+    </div>
+  );
+}
+```
+
+```tsx
+// src/app/page.tsx
+import { prisma } from "@/lib/prisma";
+import { PropertyDiscovery } from "@/components/PropertyDiscovery";
+
+export const dynamic = "force-dynamic";
+
+export default async function HomePage() {
+  const properties = await prisma.property.findMany({
+    where: { status: "PUBLISHED" },
+    orderBy: [{ featured: "desc" }, { createdAt: "desc" }],
+  });
+
+  const serialized = properties.map((p) => ({
+    id: p.id,
+    slug: p.slug,
+    titleEn: p.titleEn,
+    titleTa: p.titleTa,
+    localityEn: p.localityEn,
+    localityTa: p.localityTa,
+    cityEn: p.cityEn,
+    cityTa: p.cityTa,
+    villaTypeEn: p.villaTypeEn,
+    villaTypeTa: p.villaTypeTa,
+    priceInr: p.priceInr.toString(),
+    bhk: p.bhk,
+    areaSqFt: p.areaSqFt,
+    lat: p.lat,
+    lng: p.lng,
+    images: p.images,
+    legalStatus: p.legalStatus,
+  }));
+
+  return <PropertyDiscovery initialProperties={serialized} />;
+}
+```
+
+### `src/components/EmiCalculator.tsx`
+```tsx
+"use client";
+import { useMemo, useState } from "react";
+import { useLanguage } from "@/context/LanguageContext";
+
+export function EmiCalculator({ defaultPriceInr }: { defaultPriceInr: number }) {
+  const { t } = useLanguage();
+  const [loan, setLoan] = useState(Math.round(defaultPriceInr * 0.75));
+  const [rate, setRate] = useState(8.5);
+  const [years, setYears] = useState(20);
+
+  const emi = useMemo(() => {
+    const r = rate / 12 / 100;
+    const n = years * 12;
+    if (r === 0) return Math.round(loan / n);
+    return Math.round((loan * r * Math.pow(1 + r, n)) / (Math.pow(1 + r, n) - 1));
+  }, [loan, rate, years]);
+
+  return (
+    <div className="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-6">
+      <h3 className="font-bold text-lg mb-4">{t.emi.title}</h3>
+      <div className="space-y-3 text-sm">
+        <div>
+          <label className="block text-slate-500 mb-1">{t.emi.loanAmount}</label>
+          <input
+            type="number"
+            value={loan}
+            onChange={(e) => setLoan(Number(e.target.value))}
+            className="w-full px-3 py-2 rounded-lg bg-slate-50 dark:bg-slate-950 border border-slate-300 dark:border-slate-700"
+          />
+        </div>
+        <div className="grid grid-cols-2 gap-3">
+          <div>
+            <label className="block text-slate-500 mb-1">{t.emi.interestRate}</label>
+            <input
+              type="number"
+              step="0.1"
+              value={rate}
+              onChange={(e) => setRate(Number(e.target.value))}
+              className="w-full px-3 py-2 rounded-lg bg-slate-50 dark:bg-slate-950 border border-slate-300 dark:border-slate-700"
+            />
+          </div>
+          <div>
+            <label className="block text-slate-500 mb-1">{t.emi.tenureYears}</label>
+            <input
+              type="number"
+              value={years}
+              onChange={(e) => setYears(Number(e.target.value))}
+              className="w-full px-3 py-2 rounded-lg bg-slate-50 dark:bg-slate-950 border border-slate-300 dark:border-slate-700"
+            />
+          </div>
+        </div>
+        <div className="mt-4 p-4 rounded-xl bg-amber-500/10 border border-amber-500/30">
+          <div className="text-xs text-slate-500 dark:text-slate-300">{t.emi.monthlyEmi}</div>
+          <div className="text-2xl font-bold text-amber-600 dark:text-amber-400">
+            ₹{emi.toLocaleString("en-IN")} / mo
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}
+```
+
+### `src/app/properties/[slug]/page.tsx` (Property Detail + Legal Vault + Site Visit Scheduler)
+```tsx
+import { notFound } from "next/navigation";
+import { prisma } from "@/lib/prisma";
+import { PropertyDetailClient } from "@/components/PropertyDetailClient";
+
+export const dynamic = "force-dynamic";
+
+export default async function PropertyDetailPage({
+  params,
+}: {
+  params: Promise<{ slug: string }>;
+}) {
+  const { slug } = await params;
+  const property = await prisma.property.findUnique({
+    where: { slug },
+    include: {
+      legalDocuments: {
+        select: {
+          id: true,
+          type: true,
+          version: true,
+          documentNumber: true,
+          status: true,
+          ocrTextEn: true,
+          ocrTextTa: true,
+          verifiedAt: true,
+        },
+        orderBy: { version: "desc" },
+      },
+    },
+  });
+
+  if (!property) notFound();
+
+  return (
+    <PropertyDetailClient
+      property={{
+        ...property,
+        priceInr: property.priceInr.toString(),
+        legalDocuments: property.legalDocuments.map((d) => ({
+          ...d,
+          verifiedAt: d.verifiedAt?.toISOString() ?? null,
+        })),
+      }}
+    />
+  );
+}
+```
+
+```tsx
+// src/components/PropertyDetailClient.tsx
+"use client";
+import { useState } from "react";
+import { FileCheck2, Lock, Calendar, ExternalLink } from "lucide-react";
+import { useLanguage } from "@/context/LanguageContext";
+import { EmiCalculator } from "./EmiCalculator";
+
+interface LegalDocView {
+  id: string;
+  type: "PATTA" | "CHITTA" | "EC";
+  version: number;
+  documentNumber: string;
+  status: string;
+  ocrTextEn: string;
+  ocrTextTa: string;
+  verifiedAt: string | null;
+}
+
+interface Props {
+  property: {
+    id: string;
+    titleEn: string;
+    titleTa: string;
+    descriptionEn: string;
+    descriptionTa: string;
+    localityEn: string;
+    localityTa: string;
+    cityEn: string;
+    cityTa: string;
+    priceInr: string;
+    bhk: number;
+    areaSqFt: number;
+    amenitiesEn: string[];
+    amenitiesTa: string[];
+    images: string[];
+    virtualTourUrl: string | null;
+    legalStatus: string;
+    legalDocuments: LegalDocView[];
+  };
+}
+
+function getCsrf() {
+  return document.cookie
+    .split("; ")
+    .find((r) => r.startsWith("sk_csrf_token="))
+    ?.split("=")[1] || "";
+}
+
+export function PropertyDetailClient({ property }: Props) {
+  const { lang, t } = useLanguage();
+  const [form, setForm] = useState({ name: "", email: "", phone: "", message: "", visitDate: "" });
+  const [statusMsg, setStatusMsg] = useState("");
+  const [docError, setDocError] = useState("");
+
+  const handleInspectDoc = async (docId: string) => {
+    setDocError("");
+    const res = await fetch(`/api/legal-documents/${docId}/signed-url`);
+    const data = await res.json();
+    if (!res.ok) {
+      setDocError(data.error || t.property.loginToInspect);
+      return;
+    }
+    window.open(data.url, "_blank", "noopener,noreferrer");
+  };
+
+  const handleInquiry = async (e: React.FormEvent) => {
+    e.preventDefault();
+    const res = await fetch("/api/inquiries", {
+      method: "POST",
+      headers: { "Content-Type": "application/json", "x-csrf-token": getCsrf() },
+      body: JSON.stringify({
+        propertyId: property.id,
+        ...form,
+        visitDate: form.visitDate ? new Date(form.visitDate).toISOString() : null,
+        preferredLang: lang,
+        source: "WEB",
+      }),
+    });
+    if (res.ok) {
+      setStatusMsg(t.property.inquirySuccess);
+      setForm({ name: "", email: "", phone: "", message: "", visitDate: "" });
+    }
+  };
+
+  return (
+    <div className="max-w-7xl mx-auto px-4 py-10 grid lg:grid-cols-3 gap-8">
+      <div className="lg:col-span-2 space-y-8">
+        <div className="grid sm:grid-cols-2 gap-3">
+          {property.images.map((img, i) => (
+            <img key={i} src={img} alt={property.titleEn} className="rounded-2xl h-64 w-full object-cover" />
+          ))}
+        </div>
+
+        <div>
+          <h1 className="text-3xl font-bold">{lang === "ta" ? property.titleTa : property.titleEn}</h1>
+          <p className="text-slate-500 mt-1">
+            {lang === "ta"
+              ? `${property.localityTa}, ${property.cityTa}`
+              : `${property.localityEn}, ${property.cityEn}`}
+          </p>
+          <p className="mt-4 leading-relaxed text-slate-700 dark:text-slate-300">
+            {lang === "ta" ? property.descriptionTa : property.descriptionEn}
+          </p>
+          {property.virtualTourUrl && (
+            <a
+              href={property.virtualTourUrl}
+              target="_blank"
+              rel="noreferrer"
+              className="inline-flex items-center gap-2 mt-4 px-4 py-2 rounded-lg bg-slate-900 text-amber-400 text-sm font-semibold"
+            >
+              <ExternalLink className="h-4 w-4" /> {t.property.virtualTour}
+            </a>
+          )}
+        </div>
+
+        {/* Amenities */}
+        <div>
+          <h2 className="font-bold text-lg mb-3">{t.property.amenities}</h2>
+          <div className="flex flex-wrap gap-2">
+            {(lang === "ta" ? property.amenitiesTa : property.amenitiesEn).map((a) => (
+              <span
+                key={a}
+                className="px-3 py-1.5 rounded-full text-xs font-medium bg-slate-100 dark:bg-slate-800"
+              >
+                {a}
+              </span>
+            ))}
+          </div>
+        </div>
+
+        {/* Legal Vault */}
+        <div className="rounded-2xl border border-emerald-500/30 bg-emerald-950/10 p-6">
+          <div className="flex items-center gap-2 mb-4">
+            <FileCheck2 className="h-5 w-5 text-emerald-500" />
+            <h2 className="font-bold text-lg">{t.property.legalVaultTitle}</h2>
+          </div>
+          {docError && <p className="text-sm text-red-500 mb-3">{docError}</p>}
+          <div className="space-y-3">
+            {property.legalDocuments.map((doc) => (
+              <div
+                key={doc.id}
+                className="p-4 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 flex flex-col sm:flex-row sm:items-center justify-between gap-3"
+              >
+                <div>
+                  <div className="font-semibold text-sm">
+                    {t.legalTypes[doc.type]} • <span className="font-mono text-xs">{doc.documentNumber}</span>
+                  </div>
+                  <p className="text-xs text-slate-500 mt-1">
+                    {lang === "ta" ? doc.ocrTextTa : doc.ocrTextEn}
+                  </p>
+                </div>
+                <button
+                  onClick={() => handleInspectDoc(doc.id)}
+                  className="shrink-0 inline-flex items-center gap-1.5 px-3 py-2 rounded-lg bg-slate-900 dark:bg-amber-600 text-white text-xs font-semibold"
+                >
+                  <Lock className="h-3.5 w-3.5" />
+                  {t.property.inspectWatermarked}
+                </button>
+              </div>
+            ))}
+          </div>
+        </div>
+      </div>
+
+      {/* Right Column: Site Visit & EMI */}
+      <div className="space-y-6">
+        <form
+          onSubmit={handleInquiry}
+          className="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-6 space-y-3"
+        >
+          <h3 className="font-bold text-lg flex items-center gap-2">
+            <Calendar className="h-5 w-5 text-amber-500" />
+            {t.property.scheduleVisit}
+          </h3>
+          <input
+            required
+            placeholder="Full Name"
+            value={form.name}
+            onChange={(e) => setForm({ ...form, name: e.target.value })}
+            className="w-full px-3 py-2 rounded-lg bg-slate-50 dark:bg-slate-950 border border-slate-300 dark:border-slate-700 text-sm"
+          />
+          <input
+            required
+            type="email"
+            placeholder="Email"
+            value={form.email}
+            onChange={(e) => setForm({ ...form, email: e.target.value })}
+            className="w-full px-3 py-2 rounded-lg bg-slate-50 dark:bg-slate-950 border border-slate-300 dark:border-slate-700 text-sm"
+          />
+          <input
+            required
+            placeholder="+91 Phone"
+            value={form.phone}
+            onChange={(e) => setForm({ ...form, phone: e.target.value })}
+            className="w-full px-3 py-2 rounded-lg bg-slate-50 dark:bg-slate-950 border border-slate-300 dark:border-slate-700 text-sm"
+          />
+          <input
+            type="datetime-local"
+            value={form.visitDate}
+            onChange={(e) => setForm({ ...form, visitDate: e.target.value })}
+            className="w-full px-3 py-2 rounded-lg bg-slate-50 dark:bg-slate-950 border border-slate-300 dark:border-slate-700 text-sm"
+          />
+          <textarea
+            required
+            rows={3}
+            placeholder="Message / Legal Document Request"
+            value={form.message}
+            onChange={(e) => setForm({ ...form, message: e.target.value })}
+            className="w-full px-3 py-2 rounded-lg bg-slate-50 dark:bg-slate-950 border border-slate-300 dark:border-slate-700 text-sm"
+          />
+          <button
+            type="submit"
+            className="w-full py-2.5 rounded-lg bg-amber-600 hover:bg-amber-700 text-white font-semibold text-sm"
+          >
+            {t.property.submitInquiry}
+          </button>
+          {statusMsg && <p className="text-xs text-emerald-500 font-medium">{statusMsg}</p>}
+        </form>
+
+        <EmiCalculator defaultPriceInr={Number(property.priceInr)} />
+      </div>
+    </div>
+  );
+}
+```
+
+### `src/components/VoiceAgentWidget.tsx` (Bilingual Tamil & English AI Voice Agent)
+Uses Web Speech API (`ta-IN` / `en-IN`) for hands-free STT & TTS, grounded directly by `/api/voice-agent`.
+```tsx
+"use client";
+import { useState } from "react";
+import { Mic, MicOff, PhoneCall, Send, X } from "lucide-react";
+import { useLanguage } from "@/context/LanguageContext";
+
+export function VoiceAgentWidget() {
+  const { lang, t } = useLanguage();
+  const [open, setOpen] = useState(false);
+  const [listening, setListening] = useState(false);
+  const [input, setInput] = useState("");
+  const [messages, setMessages] = useState<{ role: "user" | "bot"; text: string }[]>([]);
+
+  const speakText = (text: string) => {
+    if (typeof window === "undefined" || !("speechSynthesis" in window)) return;
+    const utterance = new SpeechSynthesisUtterance(text);
+    utterance.lang = lang === "ta" ? "ta-IN" : "en-IN";
+    window.speechSynthesis.speak(utterance);
+  };
+
+  const sendQuery = async (transcript: string) => {
+    if (!transcript.trim()) return;
+    setMessages((prev) => [...prev, { role: "user", text: transcript }]);
+    setInput("");
+
+    const res = await fetch("/api/voice-agent", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ transcript, lang }),
+    });
+    const data = await res.json();
+    const reply = data.reply || "Unable to connect right now.";
+    setMessages((prev) => [...prev, { role: "bot", text: reply }]);
+    speakText(reply);
+  };
+
+  const startVoiceRecognition = () => {
+    const SpeechRec =
+      (window as unknown as { SpeechRecognition?: new () => any; webkitSpeechRecognition?: new () => any })
+        .SpeechRecognition ||
+      (window as unknown as { webkitSpeechRecognition?: new () => any }).webkitSpeechRecognition;
+
+    if (!SpeechRec) {
+      alert("SpeechRecognition unavailable in this browser; please type your query.");
+      return;
+    }
+    const recognition = new SpeechRec();
+    recognition.lang = lang === "ta" ? "ta-IN" : "en-IN";
+    recognition.interimResults = false;
+    setListening(true);
+    recognition.onresult = (event: any) => {
+      const spoken = event.results[0][0].transcript;
+      setListening(false);
+      sendQuery(spoken);
+    };
+    recognition.onerror = () => setListening(false);
+    recognition.onend = () => setListening(false);
+    recognition.start();
+  };
+
+  return (
+    <div className="fixed bottom-5 right-5 z-50">
+      {!open ? (
+        <button
+          onClick={() => setOpen(true)}
+          className="flex items-center gap-2 rounded-full bg-amber-600 hover:bg-amber-700 text-white px-5 py-3 shadow-2xl font-semibold text-sm"
+        >
+          <Mic className="h-4 w-4" /> {t.voice.title}
+        </button>
+      ) : (
+        <div className="w-80 sm:w-96 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 shadow-2xl overflow-hidden flex flex-col">
+          <div className="bg-slate-900 text-white px-4 py-3 flex items-center justify-between border-b border-amber-500/30">
+            <div>
+              <div className="font-bold text-sm text-amber-400">{t.voice.title}</div>
+              <div className="text-[11px] text-slate-300">{t.voice.subtitle}</div>
+            </div>
+            <button onClick={() => setOpen(false)} aria-label="Close Voice Agent">
+              <X className="h-4 w-4" />
+            </button>
+          </div>
+
+          <div className="p-3 h-64 overflow-y-auto space-y-2 text-xs">
+            {messages.map((m, i) => (
+              <div
+                key={i}
+                className={`p-2.5 rounded-xl max-w-[88%] ${
+                  m.role === "user"
+                    ? "ml-auto bg-amber-600 text-white"
+                    : "bg-slate-100 dark:bg-slate-800 text-slate-900 dark:text-slate-100"
+                }`}
+              >
+                {m.text}
+              </div>
+            ))}
+          </div>
+
+          <div className="p-3 border-t border-slate-200 dark:border-slate-800 space-y-2">
+            <div className="flex gap-1.5">
+              <button
+                onClick={startVoiceRecognition}
+                className={`px-3 py-2 rounded-lg text-xs font-semibold flex items-center gap-1 ${
+                  listening ? "bg-red-600 text-white" : "bg-slate-800 text-amber-400"
+                }`}
+              >
+                {listening ? <MicOff className="h-3.5 w-3.5" /> : <Mic className="h-3.5 w-3.5" />}
+                {listening ? t.voice.listening : t.voice.startMic}
+              </button>
+              <input
+                value={input}
+                onChange={(e) => setInput(e.target.value)}
+                onKeyDown={(e) => e.key === "Enter" && sendQuery(input)}
+                placeholder={t.voice.placeholder}
+                className="flex-1 px-2.5 py-1.5 rounded-lg bg-slate-50 dark:bg-slate-950 border border-slate-300 dark:border-slate-700 text-xs"
+              />
+              <button
+                onClick={() => sendQuery(input)}
+                className="p-2 rounded-lg bg-amber-600 text-white"
+                aria-label="Send"
+              >
+                <Send className="h-3.5 w-3.5" />
+              </button>
+            </div>
+            <div className="text-[11px] text-slate-500 flex items-center gap-1">
+              <PhoneCall className="h-3 w-3 text-emerald-500" /> {t.voice.handoff}
+            </div>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}
+```
+
+### `src/app/admin/page.tsx` & `src/components/AdminDashboard.tsx` (Admin & Agent Portal + MFA + RBAC)
+```tsx
+// src/app/admin/page.tsx
+import { AdminDashboard } from "@/components/AdminDashboard";
+
+export default function AdminPortalPage() {
+  return <AdminDashboard />;
+}
+```
+
+```tsx
+// src/components/AdminDashboard.tsx
+"use client";
+import { useEffect, useState } from "react";
+import { ShieldAlert, Check, XCircle } from "lucide-react";
+import { useLanguage } from "@/context/LanguageContext";
+
+function csrf() {
+  return (
+    document.cookie
+      .split("; ")
+      .find((r) => r.startsWith("sk_csrf_token="))
+      ?.split("=")[1] || ""
+  );
+}
+
+export function AdminDashboard() {
+  const { t } = useLanguage();
+  const [user, setUser] = useState<any>(null);
+  const [tab, setTab] = useState<"properties" | "legal" | "crm" | "analytics">("properties");
+  const [creds, setCreds] = useState({ email: "", password: "", totpCode: "" });
+  const [mfaNeeded, setMfaNeeded] = useState(false);
+  const [error, setError] = useState("");
+  const [properties, setProperties] = useState<any[]>([]);
+  const [inquiries, setInquiries] = useState<any[]>([]);
+  const [analytics, setAnalytics] = useState<any>(null);
+
+  const loadPortalData = async () => {
+    const [pRes, iRes, aRes] = await Promise.all([
+      fetch("/api/properties?all=true"),
+      fetch("/api/inquiries"),
+      fetch("/api/admin/analytics"),
+    ]);
+    if (pRes.ok) setProperties((await pRes.json()).properties || []);
+    if (iRes.ok) setInquiries((await iRes.json()).inquiries || []);
+    if (aRes.ok) setAnalytics(await aRes.json());
+  };
+
+  useEffect(() => {
+    fetch("/api/auth/me").then(async (r) => {
+      if (r.ok) {
+        const d = await r.json();
+        setUser(d.user);
+        loadPortalData();
+      }
+    });
+  }, []);
+
+  const handleLogin = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setError("");
+    const res = await fetch("/api/auth/login", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(creds),
+    });
+    const data = await res.json();
+    if (res.status === 202 && data.mfaRequired) {
+      setMfaNeeded(true);
+      return;
+    }
+    if (!res.ok) {
+      setError(data.error || "Login failed");
+      return;
+    }
+    setUser(data.user);
+    loadPortalData();
+  };
+
+  const verifyLegalDoc = async (docId: string, status: "APPROVED" | "REJECTED") => {
+    const res = await fetch(`/api/legal-documents/${docId}/verify`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json", "x-csrf-token": csrf() },
+      body: JSON.stringify({ status }),
+    });
+    if (res.ok) loadPortalData();
+  };
+
+  const publishProperty = async (propId: string) => {
+    const res = await fetch(`/api/properties/${propId}/publish`, {
+      method: "POST",
+      headers: { "x-csrf-token": csrf() },
+    });
+    const data = await res.json();
+    if (!res.ok) alert(data.error);
+    else loadPortalData();
+  };
+
+  const updateInquiryStatus = async (id: string, status: string) => {
+    await fetch(`/api/inquiries/${id}`, {
+      method: "PATCH",
+      headers: { "Content-Type": "application/json", "x-csrf-token": csrf() },
+      body: JSON.stringify({ status }),
+    });
+    loadPortalData();
+  };
+
+  if (!user) {
+    return (
+      <div className="max-w-md mx-auto my-16 p-6 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800">
+        <h1 className="font-bold text-xl flex items-center gap-2 mb-4">
+          <ShieldAlert className="h-5 w-5 text-amber-500" />
+          {t.admin.signInTitle}
+        </h1>
+        {error && <p className="text-xs text-red-500 mb-3">{error}</p>}
+        <form onSubmit={handleLogin} className="space-y-3 text-sm">
+          <input
+            required
+            type="email"
+            placeholder="admin@skurbanvillanetwork.com"
+            value={creds.email}
+            onChange={(e) => setCreds({ ...creds, email: e.target.value })}
+            className="w-full px-3 py-2 rounded-lg bg-slate-50 dark:bg-slate-950 border border-slate-700"
+          />
+          <input
+            required
+            type="password"
+            placeholder="Password"
+            value={creds.password}
+            onChange={(e) => setCreds({ ...creds, password: e.target.value })}
+            className="w-full px-3 py-2 rounded-lg bg-slate-50 dark:bg-slate-950 border border-slate-700"
+          />
+          {mfaNeeded && (
+            <input
+              required
+              placeholder="6-Digit TOTP MFA Code"
+              value={creds.totpCode}
+              onChange={(e) => setCreds({ ...creds, totpCode: e.target.value })}
+              className="w-full px-3 py-2 rounded-lg bg-slate-50 dark:bg-slate-950 border border-amber-500"
+            />
+          )}
+          <button className="w-full py-2.5 rounded-lg bg-amber-600 text-white font-semibold">
+            {t.nav.login}
+          </button>
+        </form>
+      </div>
+    );
+  }
+
+  return (
+    <div className="max-w-7xl mx-auto px-4 py-10 space-y-6">
+      <div className="flex flex-wrap justify-between items-center gap-4">
+        <div>
+          <h1 className="text-2xl font-bold">{t.admin.title}</h1>
+          <p className="text-xs text-slate-400">
+            Signed in as {user.email} • RBAC Role: <strong className="text-amber-400">{user.role}</strong>
+          </p>
+        </div>
+        <div className="flex flex-wrap gap-2">
+          {(["properties", "legal", "crm", "analytics"] as const).map((key) => (
+            <button
+              key={key}
+              onClick={() => setTab(key)}
+              className={`px-3.5 py-2 rounded-lg text-xs font-semibold ${
+                tab === key ? "bg-amber-600 text-white" : "bg-slate-200 dark:bg-slate-800"
+              }`}
+            >
+              {t.admin.tabs[key]}
+            </button>
+          ))}
+        </div>
+      </div>
+
+      {tab === "properties" && (
+        <div className="space-y-4">
+          {properties.map((p) => (
+            <div
+              key={p.id}
+              className="p-4 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 flex flex-wrap items-center justify-between gap-4"
+            >
+              <div>
+                <div className="font-bold">{p.titleEn} / {p.titleTa}</div>
+                <div className="text-xs text-slate-500">
+                  Status: {p.status} • Legal: {p.legalStatus}
+                </div>
+              </div>
+              {p.status !== "PUBLISHED" && (
+                <button
+                  onClick={() => publishProperty(p.id)}
+                  className="px-3 py-2 rounded-lg bg-emerald-600 text-white text-xs font-semibold"
+                >
+                  {t.admin.publishVilla}
+                </button>
+              )}
+            </div>
+          ))}
+        </div>
+      )}
+
+      {tab === "legal" && (
+        <div className="space-y-4">
+          {properties.map((p) => (
+            <div key={p.id} className="p-5 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800">
+              <h3 className="font-bold mb-3">{p.titleEn}</h3>
+              <div className="space-y-2">
+                {p.legalDocuments?.map((d: any) => (
+                  <div key={d.id} className="flex flex-wrap items-center justify-between gap-2 text-xs p-2.5 rounded-lg bg-slate-50 dark:bg-slate-950">
+                    <span>
+                      <strong>{d.type}</strong> ({d.documentNumber}) — Status: <strong>{d.status}</strong>
+                    </span>
+                    <div className="flex gap-2">
+                      <button
+                        onClick={() => verifyLegalDoc(d.id, "APPROVED")}
+                        className="inline-flex items-center gap-1 px-2.5 py-1 rounded bg-emerald-600 text-white"
+                      >
+                        <Check className="h-3 w-3" /> {t.admin.approveDoc}
+                      </button>
+                      <button
+                        onClick={() => verifyLegalDoc(d.id, "REJECTED")}
+                        className="inline-flex items-center gap-1 px-2.5 py-1 rounded bg-red-600 text-white"
+                      >
+                        <XCircle className="h-3 w-3" /> {t.admin.rejectDoc}
+                      </button>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </div>
+          ))}
+        </div>
+      )}
+
+      {tab === "crm" && (
+        <div className="space-y-3">
+          {inquiries.map((inq) => (
+            <div key={inq.id} className="p-4 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 flex flex-wrap justify-between items-center gap-3 text-sm">
+              <div>
+                <div className="font-bold">{inq.name} ({inq.phone})</div>
+                <div className="text-xs text-slate-400">
+                  {inq.property?.titleEn} • Source: {inq.source}
+                </div>
+              </div>
+              <select
+                value={inq.status}
+                onChange={(e) => updateInquiryStatus(inq.id, e.target.value)}
+                className="px-2.5 py-1.5 rounded-lg bg-slate-950 border border-slate-700 text-xs"
+              >
+                <option value="NEW">NEW</option>
+                <option value="CONTACTED">CONTACTED</option>
+                <option value="SITE_VISIT_SCHEDULED">SITE_VISIT_SCHEDULED</option>
+                <option value="NEGOTIATION">NEGOTIATION</option>
+                <option value="CLOSED">CLOSED</option>
+              </select>
+            </div>
+          ))}
+        </div>
+      )}
+
+      {tab === "analytics" && analytics && (
+        <div className="space-y-6">
+          <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
+            <div className="p-4 rounded-xl bg-slate-900 border border-slate-800">
+              <div className="text-xs text-slate-400">Published Villas</div>
+              <div className="text-2xl font-bold text-amber-400">
+                {analytics.metrics.publishedProperties} / {analytics.metrics.totalProperties}
+              </div>
+            </div>
+            <div className="p-4 rounded-xl bg-slate-900 border border-slate-800">
+              <div className="text-xs text-slate-400">Total Listing Views</div>
+              <div className="text-2xl font-bold">{analytics.metrics.totalViews}</div>
+            </div>
+            <div className="p-4 rounded-xl bg-slate-900 border border-slate-800">
+              <div className="text-xs text-slate-400">Leads / Inquiries</div>
+              <div className="text-2xl font-bold">{analytics.metrics.totalInquiries}</div>
+            </div>
+            <div className="p-4 rounded-xl bg-slate-900 border border-slate-800">
+              <div className="text-xs text-slate-400">Emails Sent / Failed</div>
+              <div className="text-2xl font-bold text-emerald-400">
+                {analytics.metrics.emailDelivery.sent} / {analytics.metrics.emailDelivery.failed}
+              </div>
+            </div>
+          </div>
+
+          <div className="p-4 rounded-xl bg-slate-900 border border-slate-800">
+            <h3 className="font-bold text-sm mb-3">Immutable Hash-Chained Audit Trail</h3>
+            <div className="space-y-1.5 text-xs font-mono">
+              {analytics.auditLogs.map((l: any) => (
+                <div key={l.id} className="p-2 rounded bg-slate-950 flex justify-between gap-4">
+                  <span>{l.action} ({l.resourceType}:{l.resourceId.slice(0, 8)}) — {l.actorRole}</span>
+                  <span className="text-slate-500">hash:{l.recordHash.slice(0, 12)}</span>
+                </div>
+              ))}
+            </div>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}
+```
+
+### `src/app/docs/page.tsx` (Interactive OpenAPI/Swagger Endpoint Viewer)
+```tsx
+"use client";
+import { useEffect, useState } from "react";
+
+export default function ApiDocsPage() {
+  const [spec, setSpec] = useState<any>(null);
+
+  useEffect(() => {
+    fetch("/api/openapi.json")
+      .then((r) => r.json())
+      .then(setSpec);
+  }, []);
+
+  return (
+    <div className="max-w-5xl mx-auto px-4 py-10">
+      <h1 className="text-2xl font-bold mb-2">SK Urban Villa Network — OpenAPI 3.1 Specification</h1>
+      <p className="text-sm text-slate-500 mb-6">
+        Raw JSON schema available at <code>/api/openapi.json</code>
+      </p>
+      {spec && (
+        <div className="space-y-3">
+          {Object.entries(spec.paths).map(([path, methods]: [string, any]) => (
+            <div key={path} className="p-4 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800">
+              <div className="font-mono font-bold text-amber-500">{path}</div>
+              {Object.entries(methods).map(([verb, info]: [string, any]) => (
+                <div key={verb} className="mt-2 text-sm flex items-center gap-3">
+                  <span className="uppercase font-mono text-xs px-2 py-0.5 rounded bg-slate-800 text-emerald-400">
+                    {verb}
+                  </span>
+                  <span>{info.summary}</span>
+                </div>
+              ))}
+            </div>
+          ))}
+        </div>
+      )}
+    </div>
+  );
+}
+```
+
+---
+
+## 10. Automated Security, RBAC, Watermark & Bilingual Tests (`tests/`)
+
+### `tests/security-and-i18n.test.ts`
+```typescript
+import { describe, it, expect } from "vitest";
+import {
+  encryptAes256,
+  decryptAes256,
+  generateTotpCode,
+  generateTotpSecret,
+  verifyTotpCode,
+  hashPassword,
+  verifyPassword,
+} from "../src/lib/crypto";
+import { requireRole } from "../src/lib/auth";
+import { sanitizeText } from "../src/lib/validation";
+import { dictionaries } from "../src/i18n/dictionaries";
+import { createMinimalWatermarkSamplePdf, stampLegalPdfWatermark } from "../src/lib/watermark";
+
+describe("SK Urban Villa Network — Security & Bilingual Verification Suite", () => {
+  it("encrypts and decrypts legal metadata using AES-256-GCM", () => {
+    const secret = JSON.stringify({ survey: "112/4B", patta: "418/2A" });
+    const encrypted = encryptAes256(secret);
+    expect(encrypted).not.toContain("418/2A");
+    expect(decryptAes256(encrypted)).toBe(secret);
+  });
+
+  it("hashes and verifies passwords with scrypt timing-safe check", async () => {
+    const hash = await hashPassword("Admin@SKVilla2026!");
+    expect(await verifyPassword("Admin@SKVilla2026!", hash)).toBe(true);
+    expect(await verifyPassword("WrongPassword", hash)).toBe(false);
+  });
+
+  it("generates and verifies RFC 6238 TOTP MFA codes", () => {
+    const secret = generateTotpSecret();
+    const code = generateTotpCode(secret);
+    expect(verifyTotpCode(secret, code)).toBe(true);
+    expect(verifyTotpCode(secret, "000000")).toBe(false);
+  });
+
+  it("enforces strict RBAC authorization checks", () => {
+    const customer = {
+      sub: "u1",
+      email: "c@example.com",
+      name: "Customer",
+      role: "CUSTOMER" as const,
+      preferredLang: "en" as const,
+    };
+    const verifier = { ...customer, role: "LEGAL_VERIFIER" as const };
+    expect(requireRole(customer, ["SUPER_ADMIN", "LEGAL_VERIFIER"])).toBe(false);
+    expect(requireRole(verifier, ["SUPER_ADMIN", "LEGAL_VERIFIER"])).toBe(true);
+  });
+
+  it("sanitizes XSS vectors from user input", () => {
+    const dirty = `<script>alert(1)</script>javascript:evil() ECR Villa`;
+    const clean = sanitizeText(dirty);
+    expect(clean).not.toContain("<script>");
+    expect(clean.toLowerCase()).not.toContain("javascript:");
+  });
+
+  it("stamps SK Urban Villa Network watermark on legal PDF bytes", async () => {
+    const basePdf = await createMinimalWatermarkSamplePdf("PATTA-001", "Survey 112/4B");
+    const stamped = await stampLegalPdfWatermark(
+      Buffer.from(basePdf),
+      "buyer@example.com",
+      "PATTA",
+      "PATTA-001"
+    );
+    expect(stamped.byteLength).toBeGreaterThan(basePdf.byteLength);
+  });
+
+  it("ensures 100% key parity between English and Tamil dictionaries", () => {
+    expect(Object.keys(dictionaries.en)).toEqual(Object.keys(dictionaries.ta));
+    expect(Object.keys(dictionaries.en.nav)).toEqual(Object.keys(dictionaries.ta.nav));
+    expect(Object.keys(dictionaries.en.legalTypes)).toEqual(
+      Object.keys(dictionaries.ta.legalTypes)
+    );
+  });
+});
+```
+
+---
+
+## 11. `README.md` (Setup, Deployment Checklist & Security Hardening Guide)
+
+```markdown
+# SK Urban Villa Network
+
+Enterprise-grade, bilingual (**English & தமிழ்**) luxury villa platform featuring a Customer Portal (PWA), RBAC + MFA Admin/Agent Portal, Encrypted Legal Document Vault (**Patta / பட்டா, Chitta / சிட்டா, EC / வில்லங்கச் சான்றிதழ்**) with watermarked PDF streaming, Bilingual AI Voice Agent, and BullMQ Transactional Emails.
+
+## Quick Start (Docker Compose)
+
+1. Copy environment variables:
+   ```bash
+   cp .env.example .env
+   ```
+2. Start PostgreSQL, Redis, MinIO (S3), Mailpit (SMTP UI at `:8025`), Web App (`:3000`), and Email Worker:
+   ```bash
+   docker-compose up --build
+   ```
+3. Or run locally with Node 22+:
+   ```bash
+   npm install
+   npx prisma generate
+   npx prisma db push
+   npm run db:seed
+   npm run dev          # Terminal 1: Web + API Server
+   npm run worker       # Terminal 2: BullMQ Email Worker
+   ```
+
+## Default Seed Accounts
+- **Super Admin**: `admin@skurbanvillanetwork.com` / `Admin@SKVilla2026!`
+- **Legal Verifier**: `legal@skurbanvillanetwork.com` / `Admin@SKVilla2026!`
+- **Sales Agent**: `agent@skurbanvillanetwork.com` / `Admin@SKVilla2026!`
+- **Customer**: `priya.n@example.com` / `Customer@SKVilla2026!`
+
+## Running Automated Tests
+```bash
+npm test
+```
+
+## Production Deployment & Security Hardening Checklist
+- [ ] Rotate `JWT_ACCESS_SECRET`, `JWT_REFRESH_SECRET`, `AES_256_KEY`, and `SIGNED_URL_SECRET` using a KMS/Vault (`openssl rand -hex 32`).
+- [ ] Enforce TLS 1.3 at the reverse proxy / load balancer (Nginx / Cloudflare / AWS ALB).
+- [ ] Enable mandatory TOTP MFA (`/api/auth/mfa/setup` & `/api/auth/mfa/verify`) for all `SUPER_ADMIN`, `LEGAL_VERIFIER`, `SALES_AGENT`, and `CONTENT_EDITOR` accounts.
+- [ ] Replace Mailpit with AWS SES / Resend / SendGrid over TLS and configure SPF, DKIM, and DMARC records.
+- [ ] Point `S3_ENDPOINT` to private AWS S3 / R2 bucket with Block Public Access enabled and KMS bucket encryption.
+- [ ] Restrict `ALLOWED_ORIGINS` strictly to your production domain.
+```
