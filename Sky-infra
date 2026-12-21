@@ -1,0 +1,2766 @@
+```html
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>SK Infra | DTCP & RERA Approved Real Estate in Tamil Nadu</title>
+  <meta name="description" content="SK Infra offers DTCP & TNRERA approved residential plots, luxury villas, and NRI investment properties across Chennai, Coimbatore, Madurai, Trichy, and Chengalpattu." />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Noto+Sans+Tamil:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --maroon: #5C1120;
+      --maroon-deep: #3E0914;
+      --maroon-soft: #7B1E30;
+      --gold: #C59B48;
+      --gold-bright: #DFBA6B;
+      --gold-muted: #9D762D;
+      --cream: #FAF6EE;
+      --cream-alt: #F3ECE0;
+      --surface: #FFFFFF;
+      --ink: #1F1718;
+      --ink-muted: #5C4F51;
+      --border: rgba(92, 17, 32, 0.13);
+      --border-gold: rgba(197, 155, 72, 0.42);
+      --success: #1C6B42;
+      --success-bg: #EAF6EF;
+      --radius-sm: 8px;
+      --radius-md: 14px;
+      --radius-lg: 20px;
+      --shadow-sm: 0 4px 14px rgba(62, 9, 20, 0.06);
+      --shadow-md: 0 12px 32px rgba(62, 9, 20, 0.10);
+      --shadow-lg: 0 22px 50px rgba(62, 9, 20, 0.15);
+      --font-sans: 'Plus Jakarta Sans', 'Inter', 'Noto Sans Tamil', sans-serif;
+    }
+
+    *, *::before, *::after {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    html {
+      scroll-behavior: smooth;
+    }
+
+    body {
+      font-family: var(--font-sans);
+      background-color: var(--cream);
+      color: var(--ink);
+      line-height: 1.6;
+      -webkit-font-smoothing: antialiased;
+      overflow-x: hidden;
+    }
+
+    a {
+      color: inherit;
+      text-decoration: none;
+    }
+
+    button, input, select, textarea {
+      font-family: inherit;
+    }
+
+    .container {
+      width: 100%;
+      max-width: 1240px;
+      margin: 0 auto;
+      padding: 0 20px;
+    }
+
+    /* Top Trust Ribbon */
+    .trust-ribbon {
+      background: var(--maroon-deep);
+      color: #F8EFE0;
+      font-size: 0.82rem;
+      padding: 8px 0;
+      border-bottom: 1px solid rgba(197, 155, 72, 0.35);
+    }
+
+    .trust-ribbon-inner {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 10px;
+    }
+
+    .ribbon-badges {
+      display: flex;
+      align-items: center;
+      gap: 16px;
+      flex-wrap: wrap;
+    }
+
+    .ribbon-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      color: var(--gold-bright);
+      font-weight: 600;
+    }
+
+    .ribbon-contact {
+      display: flex;
+      align-items: center;
+      gap: 16px;
+      color: rgba(248, 239, 224, 0.88);
+    }
+
+    /* Sticky Navbar */
+    .navbar {
+      position: sticky;
+      top: 0;
+      z-index: 1000;
+      background: rgba(250, 246, 238, 0.94);
+      backdrop-filter: blur(12px);
+      border-bottom: 1px solid var(--border);
+      transition: box-shadow 0.25s ease;
+    }
+
+    .navbar.scrolled {
+      box-shadow: var(--shadow-sm);
+    }
+
+    .nav-inner {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      height: 76px;
+      gap: 16px;
+    }
+
+    .brand-logo {
+      display: inline-flex;
+      align-items: center;
+      gap: 12px;
+      cursor: pointer;
+    }
+
+    .brand-emblem {
+      width: 44px;
+      height: 44px;
+      border-radius: 10px;
+      background: linear-gradient(135deg, var(--maroon), var(--maroon-deep));
+      border: 1.5px solid var(--gold);
+      display: grid;
+      place-items: center;
+      flex-shrink: 0;
+      box-shadow: 0 4px 10px rgba(92, 17, 32, 0.22);
+    }
+
+    .brand-text {
+      display: flex;
+      flex-direction: column;
+      line-height: 1.15;
+    }
+
+    .brand-name {
+      font-size: 1.28rem;
+      font-weight: 800;
+      letter-spacing: -0.02em;
+      color: var(--maroon);
+    }
+
+    .brand-tagline {
+      font-size: 0.72rem;
+      font-weight: 600;
+      color: var(--gold-muted);
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+    }
+
+    .nav-links {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      list-style: none;
+    }
+
+    .nav-link {
+      padding: 9px 15px;
+      border-radius: 999px;
+      font-size: 0.93rem;
+      font-weight: 600;
+      color: var(--ink-muted);
+      transition: all 0.2s ease;
+      cursor: pointer;
+    }
+
+    .nav-link:hover, .nav-link.active {
+      color: var(--maroon);
+      background: rgba(92, 17, 32, 0.07);
+    }
+
+    .nav-link.active {
+      box-shadow: inset 0 0 0 1px rgba(197, 155, 72, 0.45);
+    }
+
+    .nav-actions {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    /* Language Switcher */
+    .lang-toggle {
+      display: inline-flex;
+      align-items: center;
+      background: var(--cream-alt);
+      border: 1.5px solid var(--border-gold);
+      border-radius: 999px;
+      padding: 3px;
+      cursor: pointer;
+    }
+
+    .lang-btn {
+      border: none;
+      background: transparent;
+      padding: 6px 12px;
+      border-radius: 999px;
+      font-size: 0.82rem;
+      font-weight: 700;
+      color: var(--ink-muted);
+      cursor: pointer;
+      transition: all 0.2s ease;
+    }
+
+    .lang-btn.active {
+      background: var(--maroon);
+      color: #FFFDF8;
+      box-shadow: 0 2px 6px rgba(92, 17, 32, 0.25);
+    }
+
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      padding: 12px 22px;
+      border-radius: 10px;
+      font-weight: 700;
+      font-size: 0.94rem;
+      border: none;
+      cursor: pointer;
+      transition: transform 0.16s ease, box-shadow 0.2s ease, background 0.2s ease;
+    }
+
+    .btn:active {
+      transform: translateY(1px);
+    }
+
+    .btn-primary {
+      background: linear-gradient(135deg, var(--maroon), var(--maroon-deep));
+      color: #FFF9EE;
+      box-shadow: 0 6px 18px rgba(92, 17, 32, 0.24);
+    }
+
+    .btn-primary:hover {
+      background: linear-gradient(135deg, var(--maroon-soft), var(--maroon));
+      box-shadow: 0 10px 24px rgba(92, 17, 32, 0.30);
+    }
+
+    .btn-gold {
+      background: linear-gradient(135deg, var(--gold-bright), var(--gold));
+      color: var(--maroon-deep);
+      box-shadow: 0 6px 18px rgba(197, 155, 72, 0.28);
+    }
+
+    .btn-gold:hover {
+      filter: brightness(1.04);
+      box-shadow: 0 8px 22px rgba(197, 155, 72, 0.38);
+    }
+
+    .btn-outline {
+      background: transparent;
+      color: var(--maroon);
+      border: 1.5px solid var(--maroon);
+    }
+
+    .btn-outline:hover {
+      background: rgba(92, 17, 32, 0.06);
+    }
+
+    .btn-sm {
+      padding: 8px 14px;
+      font-size: 0.84rem;
+      border-radius: 8px;
+    }
+
+    .mobile-menu-btn {
+      display: none;
+      background: none;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 8px;
+      color: var(--maroon);
+      cursor: pointer;
+    }
+
+    /* Views */
+    .route-view {
+      display: none;
+      animation: fadeSlideIn 0.28s ease;
+    }
+
+    .route-view.active {
+      display: block;
+    }
+
+    @keyframes fadeSlideIn {
+      from { opacity: 0; transform: translateY(8px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    /* Hero Section */
+    .hero {
+      position: relative;
+      padding: 58px 0 68px;
+      background:
+        radial-gradient(circle at 85% 18%, rgba(197, 155, 72, 0.16), transparent 42%),
+        radial-gradient(circle at 12% 88%, rgba(92, 17, 32, 0.07), transparent 45%),
+        var(--cream);
+      overflow: hidden;
+    }
+
+    .hero-grid {
+      display: grid;
+      grid-template-columns: 1.12fr 0.88fr;
+      gap: 44px;
+      align-items: center;
+    }
+
+    .hero-pill-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin-bottom: 18px;
+    }
+
+    .trust-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      padding: 6px 13px;
+      border-radius: 999px;
+      font-size: 0.8rem;
+      font-weight: 700;
+      background: var(--surface);
+      border: 1px solid var(--border-gold);
+      color: var(--maroon);
+      box-shadow: var(--shadow-sm);
+    }
+
+    .trust-chip.verified {
+      background: var(--success-bg);
+      border-color: rgba(28, 107, 66, 0.28);
+      color: var(--success);
+    }
+
+    .hero-title {
+      font-size: clamp(2rem, 4.1vw, 3.25rem);
+      line-height: 1.14;
+      font-weight: 800;
+      letter-spacing: -0.025em;
+      color: var(--maroon-deep);
+      margin-bottom: 18px;
+    }
+
+    .hero-title span.gold-accent {
+      color: var(--gold-muted);
+      position: relative;
+      display: inline-block;
+    }
+
+    .hero-subtitle {
+      font-size: 1.06rem;
+      color: var(--ink-muted);
+      max-width: 580px;
+      margin-bottom: 28px;
+    }
+
+    .hero-cta-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 14px;
+      margin-bottom: 34px;
+    }
+
+    .hero-metrics {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 16px;
+      padding-top: 22px;
+      border-top: 1px solid var(--border);
+    }
+
+    .metric-item strong {
+      display: block;
+      font-size: 1.45rem;
+      font-weight: 800;
+      color: var(--maroon);
+    }
+
+    .metric-item span {
+      font-size: 0.83rem;
+      color: var(--ink-muted);
+      font-weight: 500;
+    }
+
+    /* Hero Showcase Card */
+    .hero-showcase {
+      position: relative;
+      background: var(--maroon-deep);
+      border-radius: var(--radius-lg);
+      padding: 20px;
+      color: #FFFDF8;
+      border: 1.5px solid rgba(197, 155, 72, 0.45);
+      box-shadow: var(--shadow-lg);
+    }
+
+    .hero-visual-box {
+      border-radius: 14px;
+      overflow: hidden;
+      position: relative;
+      aspect-ratio: 4 / 3;
+      background: linear-gradient(145deg, #2C060E, #5C1120);
+    }
+
+    .hero-visual-caption {
+      position: absolute;
+      bottom: 14px;
+      left: 14px;
+      right: 14px;
+      background: rgba(25, 6, 10, 0.84);
+      backdrop-filter: blur(8px);
+      border: 1px solid rgba(197, 155, 72, 0.4);
+      border-radius: 12px;
+      padding: 12px 14px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .hero-visual-caption h4 {
+      font-size: 0.96rem;
+      color: var(--gold-bright);
+    }
+
+    .hero-visual-caption p {
+      font-size: 0.8rem;
+      color: rgba(255, 249, 238, 0.85);
+    }
+
+    .hero-approval-strip {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+      margin-top: 14px;
+    }
+
+    .approval-box {
+      background: rgba(255, 255, 255, 0.06);
+      border: 1px solid rgba(197, 155, 72, 0.3);
+      border-radius: 10px;
+      padding: 10px 12px;
+    }
+
+    .approval-box small {
+      display: block;
+      font-size: 0.72rem;
+      color: var(--gold-bright);
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      font-weight: 700;
+    }
+
+    .approval-box span {
+      font-size: 0.85rem;
+      font-weight: 600;
+      color: #FFFDF8;
+    }
+
+    /* Section Headers */
+    .section {
+      padding: 72px 0;
+    }
+
+    .section-alt {
+      background: var(--cream-alt);
+      border-top: 1px solid var(--border);
+      border-bottom: 1px solid var(--border);
+    }
+
+    .section-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-end;
+      flex-wrap: wrap;
+      gap: 18px;
+      margin-bottom: 36px;
+    }
+
+    .eyebrow {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 0.78rem;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--gold-muted);
+      margin-bottom: 8px;
+    }
+
+    .section-title {
+      font-size: clamp(1.6rem, 3vw, 2.3rem);
+      font-weight: 800;
+      color: var(--maroon-deep);
+      letter-spacing: -0.02em;
+      line-height: 1.2;
+    }
+
+    .section-desc {
+      max-width: 640px;
+      color: var(--ink-muted);
+      margin-top: 8px;
+      font-size: 0.98rem;
+    }
+
+    /* Cards & Listings */
+    .filter-bar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 28px;
+      background: var(--surface);
+      padding: 14px 18px;
+      border-radius: var(--radius-md);
+      border: 1px solid var(--border);
+      box-shadow: var(--shadow-sm);
+    }
+
+    .filter-pills {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    .pill-btn {
+      border: 1px solid var(--border);
+      background: var(--cream);
+      color: var(--ink-muted);
+      padding: 7px 14px;
+      border-radius: 999px;
+      font-size: 0.85rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.18s ease;
+    }
+
+    .pill-btn.active, .pill-btn:hover {
+      background: var(--maroon);
+      color: #FFFDF8;
+      border-color: var(--maroon);
+    }
+
+    .search-input-wrap {
+      display: flex;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .input-field {
+      padding: 10px 14px;
+      border: 1.5px solid var(--border);
+      border-radius: 10px;
+      background: var(--surface);
+      color: var(--ink);
+      font-size: 0.92rem;
+      outline: none;
+      transition: border-color 0.2s ease;
+    }
+
+    .input-field:focus {
+      border-color: var(--gold);
+    }
+
+    .property-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 24px;
+    }
+
+    .property-card {
+      background: var(--surface);
+      border-radius: var(--radius-md);
+      border: 1px solid var(--border);
+      overflow: hidden;
+      box-shadow: var(--shadow-sm);
+      display: flex;
+      flex-direction: column;
+      transition: transform 0.22s ease, box-shadow 0.22s ease;
+    }
+
+    .property-card:hover {
+      transform: translateY(-4px);
+      box-shadow: var(--shadow-md);
+    }
+
+    .property-thumb {
+      position: relative;
+      height: 205px;
+      overflow: hidden;
+      background: var(--maroon-deep);
+    }
+
+    .property-badges {
+      position: absolute;
+      top: 12px;
+      left: 12px;
+      right: 12px;
+      display: flex;
+      justify-content: space-between;
+      gap: 8px;
+      pointer-events: none;
+    }
+
+    .badge-tag {
+      padding: 4px 10px;
+      border-radius: 6px;
+      font-size: 0.72rem;
+      font-weight: 700;
+      letter-spacing: 0.02em;
+    }
+
+    .badge-dtcp {
+      background: rgba(28, 107, 66, 0.92);
+      color: #FFFFFF;
+    }
+
+    .badge-rera {
+      background: rgba(62, 9, 20, 0.88);
+      color: var(--gold-bright);
+      border: 1px solid rgba(197, 155, 72, 0.5);
+    }
+
+    .property-body {
+      padding: 18px;
+      display: flex;
+      flex-direction: column;
+      flex: 1;
+    }
+
+    .property-location {
+      font-size: 0.8rem;
+      font-weight: 700;
+      color: var(--gold-muted);
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      margin-bottom: 4px;
+    }
+
+    .property-title {
+      font-size: 1.12rem;
+      font-weight: 800;
+      color: var(--maroon-deep);
+      margin-bottom: 8px;
+    }
+
+    .property-specs {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 8px;
+      padding: 10px 0;
+      margin: 8px 0 14px;
+      border-top: 1px solid var(--border);
+      border-bottom: 1px solid var(--border);
+      font-size: 0.83rem;
+      color: var(--ink-muted);
+    }
+
+    .property-footer {
+      margin-top: auto;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .property-price strong {
+      display: block;
+      font-size: 1.18rem;
+      color: var(--maroon);
+      font-weight: 800;
+    }
+
+    .property-price small {
+      font-size: 0.76rem;
+      color: var(--ink-muted);
+    }
+
+    /* AI Photo Price Estimation */
+    .ai-estimator-grid {
+      display: grid;
+      grid-template-columns: 1.05fr 0.95fr;
+      gap: 28px;
+      align-items: start;
+    }
+
+    .card-panel {
+      background: var(--surface);
+      border-radius: var(--radius-lg);
+      border: 1px solid var(--border);
+      padding: 26px;
+      box-shadow: var(--shadow-sm);
+    }
+
+    .upload-dropzone {
+      border: 2px dashed rgba(197, 155, 72, 0.7);
+      background: linear-gradient(180deg, rgba(250, 246, 238, 0.85), rgba(243, 236, 224, 0.6));
+      border-radius: var(--radius-md);
+      padding: 28px 20px;
+      text-align: center;
+      cursor: pointer;
+      transition: all 0.2s ease;
+      position: relative;
+    }
+
+    .upload-dropzone.dragover {
+      border-color: var(--maroon);
+      background: rgba(197, 155, 72, 0.14);
+      transform: scale(1.01);
+    }
+
+    .upload-icon-circle {
+      width: 54px;
+      height: 54px;
+      margin: 0 auto 12px;
+      border-radius: 50%;
+      background: var(--maroon);
+      color: var(--gold-bright);
+      display: grid;
+      place-items: center;
+    }
+
+    .upload-preview-wrap {
+      margin-top: 14px;
+      display: none;
+      align-items: center;
+      gap: 14px;
+      background: var(--cream);
+      border: 1px solid var(--border);
+      padding: 10px;
+      border-radius: 10px;
+      text-align: left;
+    }
+
+    .upload-preview-wrap.visible {
+      display: flex;
+    }
+
+    .upload-preview-img {
+      width: 78px;
+      height: 62px;
+      object-fit: cover;
+      border-radius: 8px;
+      border: 1px solid var(--border-gold);
+      flex-shrink: 0;
+    }
+
+    .sample-presets {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-top: 12px;
+    }
+
+    .sample-btn {
+      font-size: 0.77rem;
+      padding: 5px 10px;
+      border-radius: 999px;
+      border: 1px dashed var(--border-gold);
+      background: var(--surface);
+      color: var(--maroon);
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .sample-btn:hover {
+      background: var(--cream-alt);
+    }
+
+    .tag-group {
+      margin-top: 18px;
+    }
+
+    .tag-group-label {
+      display: block;
+      font-size: 0.82rem;
+      font-weight: 700;
+      color: var(--maroon-deep);
+      margin-bottom: 8px;
+    }
+
+    .selector-pills {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 7px;
+    }
+
+    .meta-pill {
+      padding: 6px 12px;
+      font-size: 0.8rem;
+      font-weight: 600;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+      background: var(--cream);
+      color: var(--ink-muted);
+      cursor: pointer;
+      transition: all 0.16s ease;
+    }
+
+    .meta-pill.selected {
+      background: var(--maroon);
+      color: #FFF9EE;
+      border-color: var(--maroon);
+      box-shadow: 0 3px 8px rgba(92, 17, 32, 0.18);
+    }
+
+    /* AI Result Panel */
+    .ai-result-card {
+      background: linear-gradient(160deg, var(--maroon-deep), #2A050D);
+      color: #FFFDF8;
+      border-radius: var(--radius-lg);
+      padding: 28px;
+      border: 1.5px solid rgba(197, 155, 72, 0.5);
+      box-shadow: var(--shadow-lg);
+    }
+
+    .ai-status-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      background: rgba(197, 155, 72, 0.18);
+      border: 1px solid rgba(197, 155, 72, 0.5);
+      color: var(--gold-bright);
+      padding: 5px 12px;
+      border-radius: 999px;
+      font-size: 0.78rem;
+      font-weight: 700;
+      margin-bottom: 14px;
+    }
+
+    .valuation-range {
+      font-size: clamp(1.75rem, 3.2vw, 2.45rem);
+      font-weight: 800;
+      color: var(--gold-bright);
+      letter-spacing: -0.02em;
+      line-height: 1.15;
+    }
+
+    .valuation-sub {
+      font-size: 0.86rem;
+      color: rgba(255, 249, 238, 0.8);
+      margin-top: 4px;
+    }
+
+    .confidence-box {
+      margin: 20px 0;
+      background: rgba(255, 255, 255, 0.06);
+      border-radius: 12px;
+      padding: 14px;
+      border: 1px solid rgba(255, 255, 255, 0.1);
+    }
+
+    .confidence-header {
+      display: flex;
+      justify-content: space-between;
+      font-size: 0.84rem;
+      font-weight: 700;
+      margin-bottom: 8px;
+    }
+
+    .confidence-track {
+      height: 10px;
+      background: rgba(255, 255, 255, 0.14);
+      border-radius: 999px;
+      overflow: hidden;
+    }
+
+    .confidence-fill {
+      height: 100%;
+      width: 87%;
+      background: linear-gradient(90deg, var(--gold), #50C878);
+      border-radius: 999px;
+      transition: width 0.5s ease;
+    }
+
+    .factor-list {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 10px;
+      margin: 18px 0;
+    }
+
+    .factor-item {
+      background: rgba(255, 255, 255, 0.06);
+      border: 1px solid rgba(197, 155, 72, 0.25);
+      border-radius: 10px;
+      padding: 10px 12px;
+    }
+
+    .factor-item small {
+      display: block;
+      font-size: 0.72rem;
+      color: var(--gold-bright);
+      text-transform: uppercase;
+      font-weight: 700;
+    }
+
+    .factor-item span {
+      font-size: 0.86rem;
+      font-weight: 600;
+    }
+
+    .appraisal-disclaimer {
+      font-size: 0.76rem;
+      line-height: 1.5;
+      color: rgba(255, 249, 238, 0.72);
+      background: rgba(0, 0, 0, 0.22);
+      padding: 11px 13px;
+      border-radius: 9px;
+      border-left: 3px solid var(--gold);
+      margin-bottom: 18px;
+    }
+
+    .ai-cta-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 12px;
+    }
+
+    /* Legal Verification Section */
+    .legal-grid {
+      display: grid;
+      grid-template-columns: 1.05fr 0.95fr;
+      gap: 28px;
+      align-items: start;
+    }
+
+    .steps-stack {
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+      margin-bottom: 22px;
+    }
+
+    .step-card {
+      display: flex;
+      gap: 16px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      padding: 16px 18px;
+      box-shadow: var(--shadow-sm);
+    }
+
+    .step-num {
+      width: 36px;
+      height: 36px;
+      border-radius: 10px;
+      background: var(--maroon);
+      color: var(--gold-bright);
+      font-weight: 800;
+      display: grid;
+      place-items: center;
+      flex-shrink: 0;
+    }
+
+    .doc-timeline-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 16px;
+    }
+
+    .info-mini-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      padding: 18px;
+    }
+
+    .info-mini-card h4 {
+      color: var(--maroon);
+      font-size: 0.98rem;
+      margin-bottom: 10px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .check-list {
+      list-style: none;
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+      font-size: 0.86rem;
+      color: var(--ink-muted);
+    }
+
+    .check-list li::before {
+      content: "✓ ";
+      color: var(--success);
+      font-weight: 800;
+    }
+
+    .form-grid-2 {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 14px;
+    }
+
+    .form-group {
+      margin-bottom: 14px;
+    }
+
+    .form-label {
+      display: block;
+      font-size: 0.82rem;
+      font-weight: 700;
+      color: var(--maroon-deep);
+      margin-bottom: 6px;
+    }
+
+    .form-control {
+      width: 100%;
+      padding: 11px 13px;
+      border-radius: 10px;
+      border: 1.5px solid var(--border);
+      background: var(--cream);
+      color: var(--ink);
+      font-size: 0.92rem;
+      outline: none;
+    }
+
+    .form-control:focus {
+      border-color: var(--maroon);
+      background: var(--surface);
+    }
+
+    .checkbox-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 12px;
+    }
+
+    .checkbox-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      padding: 7px 12px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: var(--cream);
+      font-size: 0.85rem;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .ticket-box {
+      display: none;
+      margin-top: 16px;
+      padding: 16px;
+      border-radius: 12px;
+      background: var(--success-bg);
+      border: 1px solid rgba(28, 107, 66, 0.35);
+      color: #134E2F;
+      font-size: 0.88rem;
+    }
+
+    .ticket-box.visible {
+      display: block;
+    }
+
+    /* Portfolio & Virtual Tour */
+    .tour-container {
+      background: var(--maroon-deep);
+      color: #FFFDF8;
+      border-radius: var(--radius-lg);
+      padding: 26px;
+      border: 1.5px solid var(--border-gold);
+      box-shadow: var(--shadow-lg);
+      margin-bottom: 36px;
+    }
+
+    .tour-grid {
+      display: grid;
+      grid-template-columns: 1.35fr 0.65fr;
+      gap: 22px;
+      align-items: stretch;
+    }
+
+    .tour-viewport {
+      position: relative;
+      min-height: 350px;
+      border-radius: 14px;
+      overflow: hidden;
+      border: 1px solid rgba(197, 155, 72, 0.45);
+      background: #1B0509;
+    }
+
+    .tour-hud {
+      position: absolute;
+      top: 14px;
+      left: 14px;
+      right: 14px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      pointer-events: none;
+    }
+
+    .tour-badge {
+      background: rgba(20, 4, 8, 0.82);
+      border: 1px solid var(--gold);
+      color: var(--gold-bright);
+      padding: 5px 12px;
+      border-radius: 999px;
+      font-size: 0.78rem;
+      font-weight: 700;
+    }
+
+    .tour-hotspot {
+      position: absolute;
+      background: rgba(197, 155, 72, 0.94);
+      color: var(--maroon-deep);
+      border: 2px solid #FFFDF8;
+      border-radius: 999px;
+      padding: 5px 11px;
+      font-size: 0.76rem;
+      font-weight: 800;
+      cursor: pointer;
+      box-shadow: 0 4px 14px rgba(0, 0, 0, 0.4);
+      transition: transform 0.18s ease;
+    }
+
+    .tour-hotspot:hover {
+      transform: scale(1.08);
+    }
+
+    .tour-controls {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .scene-btn {
+      text-align: left;
+      padding: 12px 14px;
+      border-radius: 10px;
+      background: rgba(255, 255, 255, 0.06);
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      color: #FFFDF8;
+      cursor: pointer;
+      transition: all 0.18s ease;
+    }
+
+    .scene-btn.active, .scene-btn:hover {
+      background: rgba(197, 155, 72, 0.22);
+      border-color: var(--gold);
+    }
+
+    .scene-btn strong {
+      display: block;
+      font-size: 0.9rem;
+      color: var(--gold-bright);
+    }
+
+    .scene-btn small {
+      font-size: 0.78rem;
+      color: rgba(255, 249, 238, 0.75);
+    }
+
+    .progress-bar-wrap {
+      height: 8px;
+      background: var(--cream-alt);
+      border-radius: 999px;
+      overflow: hidden;
+      margin: 8px 0;
+    }
+
+    .progress-bar-fill {
+      height: 100%;
+      background: linear-gradient(90deg, var(--maroon), var(--gold));
+    }
+
+    /* Contact Section */
+    .contact-grid {
+      display: grid;
+      grid-template-columns: 0.95fr 1.05fr;
+      gap: 28px;
+    }
+
+    .office-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      padding: 18px;
+      margin-bottom: 14px;
+    }
+
+    .office-card h4 {
+      color: var(--maroon);
+      margin-bottom: 4px;
+    }
+
+    /* Footer */
+    .footer {
+      background: var(--maroon-deep);
+      color: rgba(255, 249, 238, 0.86);
+      padding: 58px 0 28px;
+      border-top: 3px solid var(--gold);
+    }
+
+    .footer-grid {
+      display: grid;
+      grid-template-columns: 1.3fr 0.85fr 1fr 1.1fr;
+      gap: 32px;
+      margin-bottom: 38px;
+    }
+
+    .footer h4 {
+      color: var(--gold-bright);
+      font-size: 0.98rem;
+      margin-bottom: 14px;
+    }
+
+    .footer-links {
+      list-style: none;
+      display: flex;
+      flex-direction: column;
+      gap: 9px;
+      font-size: 0.88rem;
+    }
+
+    .footer-links a:hover {
+      color: var(--gold-bright);
+      text-decoration: underline;
+    }
+
+    .footer-bottom {
+      padding-top: 22px;
+      border-top: 1px solid rgba(255, 255, 255, 0.14);
+      display: flex;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 12px;
+      font-size: 0.82rem;
+      color: rgba(255, 249, 238, 0.7);
+    }
+
+    /* Modals */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(24, 5, 9, 0.68);
+      backdrop-filter: blur(4px);
+      z-index: 2000;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+    }
+
+    .modal-backdrop.open {
+      display: flex;
+    }
+
+    .modal-card {
+      background: var(--surface);
+      border-radius: var(--radius-lg);
+      max-width: 560px;
+      width: 100%;
+      padding: 26px;
+      border: 1.5px solid var(--border-gold);
+      box-shadow: var(--shadow-lg);
+      position: relative;
+      max-height: 90vh;
+      overflow-y: auto;
+    }
+
+    .modal-close {
+      position: absolute;
+      top: 16px;
+      right: 16px;
+      width: 34px;
+      height: 34px;
+      border-radius: 50%;
+      border: 1px solid var(--border);
+      background: var(--cream);
+      color: var(--maroon);
+      font-weight: 800;
+      cursor: pointer;
+    }
+
+    /* Responsive */
+    @media (max-width: 1024px) {
+      .hero-grid, .ai-estimator-grid, .legal-grid, .tour-grid, .contact-grid {
+        grid-template-columns: 1fr;
+      }
+      .property-grid {
+        grid-template-columns: repeat(2, 1fr);
+      }
+      .footer-grid {
+        grid-template-columns: repeat(2, 1fr);
+      }
+    }
+
+    @media (max-width: 768px) {
+      .nav-links, .nav-cta-desktop {
+        display: none;
+      }
+      .mobile-menu-btn {
+        display: inline-flex;
+      }
+      .mobile-drawer {
+        display: none;
+        flex-direction: column;
+        gap: 8px;
+        padding: 14px 20px 20px;
+        background: var(--cream);
+        border-bottom: 1px solid var(--border);
+      }
+      .mobile-drawer.open {
+        display: flex;
+      }
+      .property-grid, .doc-timeline-grid, .form-grid-2, .footer-grid, .factor-list {
+        grid-template-columns: 1fr;
+      }
+      .hero-metrics {
+        grid-template-columns: 1fr 1fr 1fr;
+      }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Top Trust & Compliance Ribbon -->
+  <div class="trust-ribbon">
+    <div class="container trust-ribbon-inner">
+      <div class="ribbon-badges">
+        <span class="ribbon-badge">✓ DTCP Approved Layouts</span>
+        <span class="ribbon-badge">✓ TNRERA Reg: TN/01/Layout/0248/2025</span>
+        <span class="ribbon-badge">✓ 100% Clear Patta, Chitta & 30-Yr EC</span>
+      </div>
+      <div class="ribbon-contact">
+        <span>Chennai • Coimbatore • Madurai • NRI Desk</span>
+        <strong>+91 44 4812 9000</strong>
+      </div>
+    </div>
+  </div>
+
+  <!-- Sticky Top Navigation -->
+  <header class="navbar" id="mainNavbar">
+    <div class="container nav-inner">
+      <a href="/" class="brand-logo" data-route="/" aria-label="SK Infra Home">
+        <div class="brand-emblem">
+          <svg width="26" height="26" viewBox="0 0 28 28" fill="none" aria-hidden="true">
+            <path d="M14 3L25 11V25H18V16H10V25H3V11L14 3Z" stroke="#DFBA6B" stroke-width="2" stroke-linejoin="round"/>
+            <path d="M8 25H20" stroke="#DFBA6B" stroke-width="2" stroke-linecap="round"/>
+            <circle cx="14" cy="11" r="2.2" fill="#DFBA6B"/>
+          </svg>
+        </div>
+        <div class="brand-text">
+          <span class="brand-name">SK Infra</span>
+          <span class="brand-tagline" data-i18n="brandTagline">Tamil Nadu & NRI Realty</span>
+        </div>
+      </a>
+
+      <nav>
+        <ul class="nav-links">
+          <li><a href="/" class="nav-link active" data-route="/" data-i18n="navHome">Home</a></li>
+          <li><a href="/listings" class="nav-link" data-route="/listings" data-i18n="navListings">Property Listings</a></li>
+          <li><a href="/portfolio" class="nav-link" data-route="/portfolio" data-i18n="navPortfolio">Projects & Virtual Tour</a></li>
+          <li><a href="/contact" class="nav-link" data-route="/contact" data-i18n="navContact">Contact Us</a></li>
+        </ul>
+      </nav>
+
+      <div class="nav-actions">
+        <div class="lang-toggle" role="group" aria-label="Language toggle">
+          <button type="button" class="lang-btn" id="btnLangTa">தமிழ்</button>
+          <button type="button" class="lang-btn active" id="btnLangEn">English</button>
+        </div>
+        <button type="button" class="btn btn-primary btn-sm nav-cta-desktop" onclick="openVisitModal('General Consultation')" data-i18n="bookVisit">Book Site Visit</button>
+        <button type="button" class="mobile-menu-btn" id="mobileMenuBtn" aria-label="Toggle Menu">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+            <line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="18" x2="21" y2="18"/>
+          </svg>
+        </button>
+      </div>
+    </div>
+
+    <!-- Mobile Navigation Drawer -->
+    <div class="mobile-drawer" id="mobileDrawer">
+      <a href="/" class="nav-link active" data-route="/" data-i18n="navHome">Home</a>
+      <a href="/listings" class="nav-link" data-route="/listings" data-i18n="navListings">Property Listings</a>
+      <a href="/portfolio" class="nav-link" data-route="/portfolio" data-i18n="navPortfolio">Projects & Virtual Tour</a>
+      <a href="/contact" class="nav-link" data-route="/contact" data-i18n="navContact">Contact Us</a>
+      <button type="button" class="btn btn-primary btn-sm" onclick="openVisitModal('General Consultation')" data-i18n="bookVisit">Book Site Visit</button>
+    </div>
+  </header>
+
+  <!-- ==================== ROUTE: HOME (/) ==================== -->
+  <main id="view-home" class="route-view active">
+    <!-- Hero -->
+    <section class="hero">
+      <div class="container hero-grid">
+        <div>
+          <div class="hero-pill-row">
+            <span class="trust-chip verified">✓ DTCP Approved</span>
+            <span class="trust-chip">★ RERA Reg: TN/01/Layout/0248/2025</span>
+            <span class="trust-chip">NRI Dedicated Concierge</span>
+          </div>
+          <h1 class="hero-title" data-i18n="heroTitle">
+            Trusted Land & Luxury Homes Across <span class="gold-accent">Tamil Nadu</span>
+          </h1>
+          <p class="hero-subtitle" data-i18n="heroSubtitle">
+            Invest with total legal peace of mind. Every SK Infra villa, gated plot, and estate comes with verified Patta, Chitta, 30-year EC, DTCP approval, and RERA compliance—tailored for Tamil Nadu families and global NRI investors.
+          </p>
+          <div class="hero-cta-row">
+            <a href="/listings" data-route="/listings" class="btn btn-primary" data-i18n="exploreListings">Explore Verified Properties</a>
+            <button type="button" class="btn btn-gold" onclick="document.getElementById('ai-estimator-section').scrollIntoView({behavior:'smooth'})" data-i18n="tryAiEstimator">AI Photo Price Estimator</button>
+            <button type="button" class="btn btn-outline" onclick="document.getElementById('legal-verification-section').scrollIntoView({behavior:'smooth'})" data-i18n="verifyPattaBtn">Verify Patta / EC</button>
+          </div>
+          <div class="hero-metrics">
+            <div class="metric-item">
+              <strong>4,800+</strong>
+              <span data-i18n="metricFamilies">Happy Families & NRIs</span>
+            </div>
+            <div class="metric-item">
+              <strong>28</strong>
+              <span data-i18n="metricProjects">DTCP & RERA Layouts</span>
+            </div>
+            <div class="metric-item">
+              <strong>100%</strong>
+              <span data-i18n="metricLegal">Clear Legal Title Record</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Hero Showcase -->
+        <div class="hero-showcase">
+          <div class="hero-visual-box">
+            <svg viewBox="0 0 640 480" width="100%" height="100%" preserveAspectRatio="xMidYMid slice" aria-label="SK Infra Heritage Villa & Gated Avenue">
+              <defs>
+                <linearGradient id="skyGrad" x1="0" y1="0" x2="0" y2="1">
+                  <stop offset="0%" stop-color="#3E0914"/>
+                  <stop offset="55%" stop-color="#7B1E30"/>
+                  <stop offset="100%" stop-color="#C59B48"/>
+                </linearGradient>
+                <linearGradient id="villaWall" x1="0" y1="0" x2="1" y2="1">
+                  <stop offset="0%" stop-color="#FAF6EE"/>
+                  <stop offset="100%" stop-color="#E7DBC5"/>
+                </linearGradient>
+              </defs>
+              <rect width="640" height="480" fill="url(#skyGrad)"/>
+              <circle cx="515" cy="95" r="46" fill="#DFBA6B" opacity="0.85"/>
+              <path d="M0 340 Q180 305 360 332 T640 318 L640 480 L0 480 Z" fill="#1C3A28"/>
+              <path d="M0 390 L640 370 L640 480 L0 480 Z" fill="#2A1216"/>
+              <path d="M120 480 L250 375 L390 375 L520 480 Z" fill="#3B312E"/>
+              <line x1="320" y1="382" x2="320" y2="475" stroke="#DFBA6B" stroke-width="3" stroke-dasharray="12 10"/>
+              <!-- Traditional-Modern Chettinad Inspired Villa -->
+              <rect x="145" y="215" width="350" height="160" rx="4" fill="url(#villaWall)"/>
+              <polygon points="125,218 320,132 515,218" fill="#5C1120" stroke="#DFBA6B" stroke-width="3"/>
+              <rect x="215" y="168" width="210" height="48" fill="#F3ECE0" stroke="#C59B48" stroke-width="2"/>
+              <rect x="175" y="248" width="58" height="72" rx="4" fill="#3E0914" stroke="#C59B48" stroke-width="2.5"/>
+              <rect x="407" y="248" width="58" height="72" rx="4" fill="#3E0914" stroke="#C59B48" stroke-width="2.5"/>
+              <rect x="285" y="242" width="70" height="133" rx="34" fill="#4B0E1A" stroke="#DFBA6B" stroke-width="3"/>
+              <!-- Palm & Avenue Trees -->
+              <circle cx="88" cy="312" r="36" fill="#23573A"/>
+              <rect x="83" y="330" width="10" height="58" fill="#4A2D1D"/>
+              <circle cx="558" cy="316" r="38" fill="#23573A"/>
+              <rect x="553" y="334" width="10" height="54" fill="#4A2D1D"/>
+            </svg>
+            <div class="hero-visual-caption">
+              <div>
+                <h4>SK Marutham Grandeur — OMR & Kelambakkam</h4>
+                <p>DTCP Plots & Chettinad Heritage Villas • ₹44L Onwards</p>
+              </div>
+              <a href="/portfolio" data-route="/portfolio" class="btn btn-gold btn-sm">360° Tour</a>
+            </div>
+          </div>
+          <div class="hero-approval-strip">
+            <div class="approval-box">
+              <small>DTCP Approval</small>
+              <span>No. 114/2025 / Chengalpattu</span>
+            </div>
+            <div class="approval-box">
+              <small>TNRERA Registered</small>
+              <span>TN/01/Layout/0248/2025</span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Featured Listings Preview -->
+    <section class="section section-alt">
+      <div class="container">
+        <div class="section-header">
+          <div>
+            <span class="eyebrow" data-i18n="featuredEyebrow">Curated Tamil Nadu Portfolio</span>
+            <h2 class="section-title" data-i18n="featuredTitle">DTCP & RERA Approved Properties</h2>
+            <p class="section-desc" data-i18n="featuredDesc">Handpicked residential plots, villas, and apartments across high-growth corridors in Chennai, Coimbatore, Madurai, and Trichy.</p>
+          </div>
+          <a href="/listings" data-route="/listings" class="btn btn-outline" data-i18n="viewAllListings">View All Listings →</a>
+        </div>
+        <div class="property-grid" id="homeFeaturedGrid"></div>
+      </div>
+    </section>
+
+    <!-- AI Photo Price Estimation Section -->
+    <section class="section" id="ai-estimator-section">
+      <div class="container">
+        <div class="section-header">
+          <div>
+            <span class="eyebrow" data-i18n="aiEyebrow">SK Infra Smart Valuation Engine</span>
+            <h2 class="section-title" data-i18n="aiTitle">AI Photo Price Estimation</h2>
+            <p class="section-desc" data-i18n="aiDesc">Upload a site, plot, villa, or apartment photo and select optional property tags to receive an instant indicative market valuation across Tamil Nadu micro-markets.</p>
+          </div>
+        </div>
+
+        <div class="ai-estimator-grid">
+          <!-- Left: Upload + Metadata Pills -->
+          <div class="card-panel">
+            <div class="upload-dropzone" id="aiDropzone" tabindex="0" role="button" aria-label="Upload property photo">
+              <input type="file" id="aiFileInput" accept="image/jpeg,image/png,image/webp" hidden />
+              <div class="upload-icon-circle">
+                <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                  <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
+                  <polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/>
+                </svg>
+              </div>
+              <strong style="color:var(--maroon-deep); display:block; font-size:1rem;" data-i18n="dropzoneTitle">
+                Drag & drop property photo here, or click to browse
+              </strong>
+              <p style="font-size:0.83rem; color:var(--ink-muted); margin-top:4px;" data-i18n="dropzoneFormats">
+                Supports Plots, Farm Land, Villas & Apartments (JPEG, PNG, WebP)
+              </p>
+
+              <div class="sample-presets" onclick="event.stopPropagation()">
+                <button type="button" class="sample-btn" onclick="loadSamplePhoto('plot')">Sample: OMR Gated Plot</button>
+                <button type="button" class="sample-btn" onclick="loadSamplePhoto('villa')">Sample: Coimbatore Villa</button>
+                <button type="button" class="sample-btn" onclick="loadSamplePhoto('land')">Sample: Madurai Highway Land</button>
+              </div>
+
+              <div class="upload-preview-wrap" id="uploadPreviewWrap" onclick="event.stopPropagation()">
+                <img id="uploadPreviewImg" class="upload-preview-img" alt="Uploaded property preview" />
+                <div style="flex:1;">
+                  <strong id="uploadFileName" style="font-size:0.88rem; color:var(--maroon); display:block;">property-site.jpg</strong>
+                  <small id="uploadFileMeta" style="color:var(--ink-muted); font-size:0.78rem;">Ready for AI visual & market analysis</small>
+                </div>
+                <button type="button" class="btn btn-sm btn-outline" onclick="clearUploadedPhoto()">Reset</button>
+              </div>
+            </div>
+
+            <!-- Selector Pills -->
+            <div class="tag-group">
+              <span class="tag-group-label" data-i18n="pillTypeLabel">Property Type (Optional)</span>
+              <div class="selector-pills" data-group="propertyType">
+                <button type="button" class="meta-pill selected" data-value="Residential Plot">Residential Plot</button>
+                <button type="button" class="meta-pill" data-value="Land / Acreage">Land / Acreage</button>
+                <button type="button" class="meta-pill" data-value="Independent Villa">Independent Villa</button>
+                <button type="button" class="meta-pill" data-value="Apartment">Apartment</button>
+              </div>
+            </div>
+
+            <div class="tag-group">
+              <span class="tag-group-label" data-i18n="pillDistrictLabel">Tamil Nadu District</span>
+              <div class="selector-pills" data-group="district">
+                <button type="button" class="meta-pill selected" data-value="Chennai / Chengalpattu">Chennai / Chengalpattu</button>
+                <button type="button" class="meta-pill" data-value="Coimbatore">Coimbatore</button>
+                <button type="button" class="meta-pill" data-value="Madurai">Madurai</button>
+                <button type="button" class="meta-pill" data-value="Trichy">Trichy</button>
+                <button type="button" class="meta-pill" data-value="Hosur">Hosur</button>
+              </div>
+            </div>
+
+            <div class="tag-group">
+              <span class="tag-group-label" data-i18n="pillAreaLabel">Approximate Area</span>
+              <div class="selector-pills" data-group="area">
+                <button type="button" class="meta-pill" data-value="800 sq.ft">800 sq.ft</button>
+                <button type="button" class="meta-pill selected" data-value="1200 sq.ft">1,200 sq.ft</button>
+                <button type="button" class="meta-pill" data-value="1800 sq.ft">1,800 sq.ft</button>
+                <button type="button" class="meta-pill" data-value="2400 sq.ft">2,400 sq.ft</button>
+              </div>
+            </div>
+
+            <div class="tag-group">
+              <span class="tag-group-label" data-i18n="pillRoadLabel">Road Access Width</span>
+              <div class="selector-pills" data-group="road">
+                <button type="button" class="meta-pill" data-value="20 ft Street">20 ft Street</button>
+                <button type="button" class="meta-pill selected" data-value="30 ft Blacktop">30 ft Blacktop</button>
+                <button type="button" class="meta-pill" data-value="40 ft Avenue">40 ft Avenue</button>
+                <button type="button" class="meta-pill" data-value="NH / SH Highway">NH / SH Highway</button>
+              </div>
+            </div>
+
+            <div style="margin-top:22px;">
+              <button type="button" class="btn btn-primary" style="width:100%;" onclick="runAiValuation()" data-i18n="runValuationBtn">
+                Calculate AI Market Valuation
+              </button>
+            </div>
+          </div>
+
+          <!-- Right: AI Output -->
+          <div class="ai-result-card" id="aiResultCard">
+            <div class="ai-status-pill" id="aiStatusPill">● AI Valuation Model Ready</div>
+            <div style="font-size:0.86rem; color:rgba(255,249,238,0.82);" data-i18n="indicativeLabel">Indicative Market Value Range</div>
+            <div class="valuation-range" id="aiValuationRange">₹42L – ₹48L INR</div>
+            <div class="valuation-sub" id="aiValuationSub">Approx. ₹3,500 – ₹4,000 / sq.ft • ~$50K – $57K USD (NRI Ref.)</div>
+
+            <div class="confidence-box">
+              <div class="confidence-header">
+                <span data-i18n="confidenceLabel">AI Valuation Confidence Score</span>
+                <span id="aiConfidenceText" style="color:var(--gold-bright);">88% High Confidence</span>
+              </div>
+              <div class="confidence-track">
+                <div class="confidence-fill" id="aiConfidenceBar" style="width: 88%;"></div>
+              </div>
+            </div>
+
+            <div style="font-size:0.86rem; font-weight:700; color:var(--gold-bright);" data-i18n="drivingFactorsLabel">Key Driving Property Factors</div>
+            <div class="factor-list">
+              <div class="factor-item">
+                <small>Size & Geometry</small>
+                <span id="factorSize">1,200 sq.ft Standard Plot</span>
+              </div>
+              <div class="factor-item">
+                <small>Micro-Market Corridor</small>
+                <span id="factorLocation">Chennai / Chengalpattu (+11% YoY)</span>
+              </div>
+              <div class="factor-item">
+                <small>Road Frontage</small>
+                <span id="factorRoad">30 ft Blacktop Access</span>
+              </div>
+              <div class="factor-item">
+                <small>Approval Weightage</small>
+                <span id="factorApproval">DTCP & RERA Benchmark</span>
+              </div>
+            </div>
+
+            <div class="appraisal-disclaimer" data-i18n="aiDisclaimer">
+              <strong>Formal Appraisal Disclaimer:</strong> This AI-generated valuation provides an indicative market estimate based on visual characteristics, Tamil Nadu guideline trends, and selected metadata. It does not constitute a certified bank valuation or legal title report. Final pricing is subject to physical inspection, Patta/EC verification, and registered valuer assessment.
+            </div>
+
+            <div class="ai-cta-row">
+              <button type="button" class="btn btn-gold" onclick="openRefineModal()" data-i18n="askAiRefine">Ask AI to Refine</button>
+              <button type="button" class="btn btn-outline" style="color:#FFFDF8; border-color:rgba(255,255,255,0.45);" onclick="openVisitModal('AI Valuation Property Inspection')" data-i18n="bookVisit">Book Site Visit</button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Legal Verification & Trust Signals (Patta, Chitta, EC) -->
+    <section class="section section-alt" id="legal-verification-section">
+      <div class="container">
+        <div class="section-header">
+          <div>
+            <span class="eyebrow" data-i18n="legalEyebrow">100% Transparent Land Due Diligence</span>
+            <h2 class="section-title" data-i18n="legalTitle">Patta, Chitta & Encumbrance Certificate (EC) Verification</h2>
+            <p class="section-desc" data-i18n="legalDesc">Verify ownership, revenue records, and 30-year encumbrance history through SK Infra’s dedicated Tamil Nadu legal verification desk—built for local buyers and overseas NRIs.</p>
+          </div>
+        </div>
+
+        <div class="legal-grid">
+          <!-- Step-by-Step Guide + Documents + Processing Time -->
+          <div>
+            <div class="steps-stack">
+              <div class="step-card">
+                <div class="step-num">1</div>
+                <div>
+                  <h4 style="color:var(--maroon-deep);" data-i18n="step1Title">Submit Survey, Sub-Division & Patta Details</h4>
+                  <p style="font-size:0.88rem; color:var(--ink-muted);" data-i18n="step1Desc">Enter District, Taluk, Revenue Village, Survey Number, and Sub-division Number using the verification form.</p>
+                </div>
+              </div>
+              <div class="step-card">
+                <div class="step-num">2</div>
+                <div>
+                  <h4 style="color:var(--maroon-deep);" data-i18n="step2Title">Tamil Nilam, Chitta & A-Register Cross-Check</h4>
+                  <p style="font-size:0.88rem; color:var(--ink-muted);" data-i18n="step2Desc">Our legal team reconciles online Tamil Nadu e-Services Patta/Chitta, FMB sketch boundaries, and DTCP/TNRERA layout sanctions.</p>
+                </div>
+              </div>
+              <div class="step-card">
+                <div class="step-num">3</div>
+                <div>
+                  <h4 style="color:var(--maroon-deep);" data-i18n="step3Title">30-Year EC & Certified Advocate Opinion</h4>
+                  <p style="font-size:0.88rem; color:var(--ink-muted);" data-i18n="step3Desc">We extract the TNREGINET Encumbrance Certificate for 30+ years and deliver a signed digital verification dossier.</p>
+                </div>
+              </div>
+            </div>
+
+            <div class="doc-timeline-grid">
+              <div class="info-mini-card">
+                <h4 data-i18n="reqDocsTitle">Required Documents</h4>
+                <ul class="check-list">
+                  <li>Patta & Chitta Extract / TSLR</li>
+                  <li>FMB (Field Measurement Book) Sketch</li>
+                  <li>30-Year Encumbrance Certificate (EC)</li>
+                  <li>Parent Deed & Previous Sale Deeds</li>
+                  <li>DTCP / CMDA / TNRERA Approval Order</li>
+                </ul>
+              </div>
+              <div class="info-mini-card">
+                <h4 data-i18n="procTimeTitle">Processing Time</h4>
+                <ul class="check-list">
+                  <li><strong>2 Hours:</strong> Initial Digital Patta & EC Check</li>
+                  <li><strong>24–48 Hours:</strong> TNREGINET & Revenue Sync</li>
+                  <li><strong>3–5 Working Days:</strong> Advocate Legal Opinion</li>
+                  <li><strong>NRI Express:</strong> Video Briefing + PDF Pack</li>
+                </ul>
+              </div>
+            </div>
+          </div>
+
+          <!-- Direct Verification Entry Form -->
+          <div class="card-panel">
+            <h3 style="color:var(--maroon-deep); margin-bottom:6px;" data-i18n="verifyFormTitle">Direct Legal Verification Request</h3>
+            <p style="font-size:0.86rem; color:var(--ink-muted); margin-bottom:18px;" data-i18n="verifyFormSub">Enter property survey details to initiate a verified Patta, Chitta & EC check.</p>
+
+            <form id="legalVerifyForm" onsubmit="submitLegalVerification(event)">
+              <div class="form-grid-2">
+                <div class="form-group">
+                  <label class="form-label" for="lvDistrict">District (மாவட்டம்)</label>
+                  <select id="lvDistrict" class="form-control" required>
+                    <option value="Chengalpattu">Chengalpattu</option>
+                    <option value="Chennai">Chennai</option>
+                    <option value="Kanchipuram">Kanchipuram</option>
+                    <option value="Coimbatore">Coimbatore</option>
+                    <option value="Madurai">Madurai</option>
+                    <option value="Tiruchirappalli">Tiruchirappalli (Trichy)</option>
+                    <option value="Krishnagiri / Hosur">Krishnagiri / Hosur</option>
+                    <option value="Salem">Salem</option>
+                  </select>
+                </div>
+                <div class="form-group">
+                  <label class="form-label" for="lvTaluk">Taluk & Village</label>
+                  <input id="lvTaluk" type="text" class="form-control" placeholder="e.g., Thiruporur / Kelambakkam" required />
+                </div>
+              </div>
+
+              <div class="form-grid-2">
+                <div class="form-group">
+                  <label class="form-label" for="lvSurvey">Survey No. & Sub-Div</label>
+                  <input id="lvSurvey" type="text" class="form-control" placeholder="e.g., 214/3B" required />
+                </div>
+                <div class="form-group">
+                  <label class="form-label" for="lvPatta">Patta / Document No. (Optional)</label>
+                  <input id="lvPatta" type="text" class="form-control" placeholder="e.g., Patta #1842" />
+                </div>
+              </div>
+
+              <div class="form-group">
+                <span class="form-label">Records to Verify</span>
+                <div class="checkbox-row">
+                  <label class="checkbox-chip"><input type="checkbox" checked value="Patta & Chitta" /> Patta & Chitta</label>
+                  <label class="checkbox-chip"><input type="checkbox" checked value="30-Yr EC" /> 30-Yr EC</label>
+                  <label class="checkbox-chip"><input type="checkbox" value="FMB & DTCP" /> FMB & DTCP</label>
+                </div>
+              </div>
+
+              <div class="form-grid-2">
+                <div class="form-group">
+                  <label class="form-label" for="lvName">Full Name</label>
+                  <input id="lvName" type="text" class="form-control" placeholder="Your Name" required />
+                </div>
+                <div class="form-group">
+                  <label class="form-label" for="lvContact">Phone / WhatsApp / NRI Email</label>
+                  <input id="lvContact" type="text" class="form-control" placeholder="+91 98XXX XXXXX or Email" required />
+                </div>
+              </div>
+
+              <button type="submit" class="btn btn-primary" style="width:100%;" data-i18n="submitVerifyBtn">Submit for Legal Verification</button>
+            </form>
+
+            <div class="ticket-box" id="legalTicketBox"></div>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- ==================== ROUTE: PROPERTY LISTINGS (/listings) ==================== -->
+  <section id="view-listings" class="route-view">
+    <div class="section">
+      <div class="container">
+        <div class="section-header">
+          <div>
+            <span class="eyebrow">DTCP & TNRERA Verified Inventory</span>
+            <h1 class="section-title" data-i18n="listingsPageTitle">Property Listings Across Tamil Nadu</h1>
+            <p class="section-desc">Filter by property type or search by city, corridor, and approval ID. Every listing includes transparent sq.ft pricing and NRI power-of-attorney support.</p>
+          </div>
+        </div>
+
+        <div class="filter-bar">
+          <div class="filter-pills" id="listingFilterPills">
+            <button type="button" class="pill-btn active" data-filter="all">All Properties</button>
+            <button type="button" class="pill-btn" data-filter="Plot">DTCP Plots</button>
+            <button type="button" class="pill-btn" data-filter="Villa">Luxury Villas</button>
+            <button type="button" class="pill-btn" data-filter="Apartment">Apartments</button>
+            <button type="button" class="pill-btn" data-filter="Land">Estate Land</button>
+          </div>
+          <div class="search-input-wrap">
+            <input type="text" id="listingSearchInput" class="input-field" placeholder="Search Chennai, Coimbatore, Madurai..." />
+          </div>
+        </div>
+
+        <div class="property-grid" id="allListingsGrid"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ==================== ROUTE: PORTFOLIO & VIRTUAL TOUR (/portfolio) ==================== -->
+  <section id="view-portfolio" class="route-view">
+    <div class="section">
+      <div class="container">
+        <div class="section-header">
+          <div>
+            <span class="eyebrow">Interactive Experience & Milestones</span>
+            <h1 class="section-title" data-i18n="portfolioPageTitle">Ongoing Projects & Virtual Tour</h1>
+            <p class="section-desc">Take an interactive virtual walkthrough of our flagship gated communities and inspect live construction milestones—designed especially for overseas buyers.</p>
+          </div>
+        </div>
+
+        <!-- Virtual Tour Viewer -->
+        <div class="tour-container">
+          <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:12px; margin-bottom:18px;">
+            <div>
+              <span style="color:var(--gold-bright); font-size:0.78rem; font-weight:700; text-transform:uppercase;">360° Interactive Site Walkthrough</span>
+              <h2 id="tourSceneTitle" style="font-size:1.45rem;">SK Marutham Grandeur — Grand Entrance Arch</h2>
+            </div>
+            <button type="button" class="btn btn-gold btn-sm" onclick="openVisitModal('Live Video Virtual Tour (NRI/Local)')">Schedule Live Video Tour</button>
+          </div>
+
+          <div class="tour-grid">
+            <div class="tour-viewport" id="tourViewport">
+              <div class="tour-hud">
+                <span class="tour-badge" id="tourHudTag">CAM 01 • 40ft Blacktop Avenue</span>
+                <span class="tour-badge">DTCP 114/2025 • RERA Verified</span>
+              </div>
+              <svg id="tourCanvasSvg" viewBox="0 0 800 420" width="100%" height="100%" preserveAspectRatio="xMidYMid slice"></svg>
+              <button type="button" class="tour-hotspot" style="bottom:32%; left:22%;" onclick="alertHotspot('40 ft & 30 ft RCC Storm-water Drained Blacktop Roads with Solar LED Streetlights')">+ Avenue Specs</button>
+              <button type="button" class="tour-hotspot" style="top:38%; right:20%;" onclick="alertHotspot('24/7 CCTV Perimeter Security, Compound Wall & Underground EB Cabling')">+ Security & Infra</button>
+            </div>
+
+            <div class="tour-controls">
+              <button type="button" class="scene-btn active" onclick="switchTourScene(0, this)">
+                <strong>01. Grand Entrance & Avenue</strong>
+                <small>40 ft main avenue, solar street lamps & security plaza</small>
+              </button>
+              <button type="button" class="scene-btn" onclick="switchTourScene(1, this)">
+                <strong>02. Model Heritage Villa</strong>
+                <small>3 BHK Chettinad courtyard design, teak finish & EV bay</small>
+              </button>
+              <button type="button" class="scene-btn" onclick="switchTourScene(2, this)">
+                <strong>03. Clubhouse & Temple Park</strong>
+                <small>18,000 sq.ft landscaped park, senior seating & amphitheater</small>
+              </button>
+              <button type="button" class="scene-btn" onclick="switchTourScene(3, this)">
+                <strong>04. Plot Demarcation & Stones</strong>
+                <small>Survey-numbered boundary stones & sweet groundwater zone</small>
+              </button>
+              <div id="tourHotspotNote" style="margin-top:auto; font-size:0.82rem; color:var(--gold-bright); background:rgba(255,255,255,0.06); padding:10px 12px; border-radius:8px;">
+                Tip: Click golden hotspots inside the tour screen to inspect engineering specs.
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Ongoing Projects Cards -->
+        <h3 style="color:var(--maroon-deep); font-size:1.4rem; margin-bottom:18px;">Ongoing & Upcoming Developments</h3>
+        <div class="property-grid" id="ongoingProjectsGrid"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ==================== ROUTE: CONTACT US (/contact) ==================== -->
+  <section id="view-contact" class="route-view">
+    <div class="section">
+      <div class="container">
+        <div class="section-header">
+          <div>
+            <span class="eyebrow">Tamil Nadu & Global NRI Desk</span>
+            <h1 class="section-title" data-i18n="contactPageTitle">Contact SK Infra</h1>
+            <p class="section-desc">Connect with our regional property advisors in Chennai, Coimbatore, and Madurai—or schedule a timezone-friendly NRI consultation from Singapore, UAE, UK, or the US.</p>
+          </div>
+        </div>
+
+        <div class="contact-grid">
+          <div>
+            <div class="office-card">
+              <h4>Chennai Corporate HQ — T. Nagar</h4>
+              <p style="font-size:0.9rem; color:var(--ink-muted);">No. 48, North Usman Road, T. Nagar, Chennai – 600017, Tamil Nadu</p>
+              <p style="font-size:0.88rem; margin-top:6px;"><strong>Phone:</strong> +91 44 4812 9000 • <strong>Email:</strong> chennai@skinfra.in</p>
+            </div>
+            <div class="office-card">
+              <h4>Coimbatore Regional Office — RS Puram</h4>
+              <p style="font-size:0.9rem; color:var(--ink-muted);">No. 112, Diwan Bahadur Road, RS Puram, Coimbatore – 641002</p>
+              <p style="font-size:0.88rem; margin-top:6px;"><strong>Phone:</strong> +91 422 495 7200 • <strong>Email:</strong> covai@skinfra.in</p>
+            </div>
+            <div class="office-card">
+              <h4>Madurai Branch — Anna Nagar</h4>
+              <p style="font-size:0.9rem; color:var(--ink-muted);">Plot 19, 80 Feet Road, Anna Nagar, Madurai – 625020</p>
+              <p style="font-size:0.88rem; margin-top:6px;"><strong>Phone:</strong> +91 452 438 6100 • <strong>Email:</strong> madurai@skinfra.in</p>
+            </div>
+            <div class="office-card" style="background:var(--maroon-deep); color:#FFFDF8; border-color:var(--gold);">
+              <h4 style="color:var(--gold-bright);">Global NRI Investor Desk (SGT / GST / EST)</h4>
+              <p style="font-size:0.88rem; color:rgba(255,249,238,0.86);">Dedicated assistance for FEMA-compliant NRE/NRO transfers, Power of Attorney, and remote registration.</p>
+              <p style="font-size:0.88rem; margin-top:6px; color:var(--gold-bright);"><strong>WhatsApp / Direct:</strong> +91 98400 77210 • nri@skinfra.in</p>
+            </div>
+          </div>
+
+          <div class="card-panel">
+            <h3 style="color:var(--maroon-deep); margin-bottom:14px;">Send an Inquiry or Request Callback</h3>
+            <form id="contactForm" onsubmit="submitContactForm(event)">
+              <div class="form-group">
+                <span class="form-label">Buyer Category</span>
+                <div class="checkbox-row">
+                  <label class="checkbox-chip"><input type="radio" name="buyerType" value="Tamil Nadu Resident" checked /> Tamil Nadu Buyer</label>
+                  <label class="checkbox-chip"><input type="radio" name="buyerType" value="Overseas NRI Investor" /> Overseas NRI Investor</label>
+                </div>
+              </div>
+              <div class="form-grid-2">
+                <div class="form-group">
+                  <label class="form-label" for="cName">Full Name</label>
+                  <input id="cName" type="text" class="form-control" required placeholder="Karthik Sundaram" />
+                </div>
+                <div class="form-group">
+                  <label class="form-label" for="cPhone">Phone / WhatsApp</label>
+                  <input id="cPhone" type="text" class="form-control" required placeholder="+91 / +65 / +971 / +1" />
+                </div>
+              </div>
+              <div class="form-grid-2">
+                <div class="form-group">
+                  <label class="form-label" for="cEmail">Email Address</label>
+                  <input id="cEmail" type="email" class="form-control" required placeholder="you@example.com" />
+                </div>
+                <div class="form-group">
+                  <label class="form-label" for="cCity">Preferred Location</label>
+                  <select id="cCity" class="form-control">
+                    <option>Chennai / OMR / ECR</option>
+                    <option>Chengalpattu / Tambaram</option>
+                    <option>Coimbatore / Saravanampatti</option>
+                    <option>Madurai / Ring Road</option>
+                    <option>Trichy / Thillai Nagar</option>
+                    <option>Hosur / Electronic City Belt</option>
+                  </select>
+                </div>
+              </div>
+              <div class="form-group">
+                <label class="form-label" for="cMessage">Requirement & Preferred Callback Time</label>
+                <textarea id="cMessage" rows="4" class="form-control" placeholder="Looking for a 1200 sq.ft DTCP plot or 3BHK villa..."></textarea>
+              </div>
+              <button type="submit" class="btn btn-primary" style="width:100%;">Submit Inquiry</button>
+            </form>
+            <div class="ticket-box" id="contactSuccessBox"></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ==================== FOOTER ==================== -->
+  <footer class="footer">
+    <div class="container">
+      <div class="footer-grid">
+        <div>
+          <div style="display:flex; align-items:center; gap:10px; margin-bottom:12px;">
+            <div class="brand-emblem" style="width:38px; height:38px;">
+              <svg width="22" height="22" viewBox="0 0 28 28" fill="none"><path d="M14 3L25 11V25H18V16H10V25H3V11L14 3Z" stroke="#DFBA6B" stroke-width="2"/></svg>
+            </div>
+            <strong style="font-size:1.25rem; color:#FFFDF8;">SK Infra</strong>
+          </div>
+          <p style="font-size:0.86rem; line-height:1.65;">
+            Building generational trust across Tamil Nadu with DTCP & TNRERA approved plotted developments, heritage villas, and end-to-end Patta/EC legal transparency.
+          </p>
+          <p style="margin-top:10px; font-size:0.8rem; color:var(--gold-bright);">
+            TNRERA Reg: TN/01/Layout/0248/2025 • ISO 9001:2015 Certified
+          </p>
+        </div>
+
+        <div>
+          <h4 data-i18n="footerLinksTitle">Quick Navigation</h4>
+          <ul class="footer-links">
+            <li><a href="/" data-route="/">Home</a></li>
+            <li><a href="/listings" data-route="/listings">Property Listings</a></li>
+            <li><a href="/portfolio" data-route="/portfolio">Ongoing Projects & Virtual Tour</a></li>
+            <li><a href="/contact" data-route="/contact">Contact Us</a></li>
+            <li><a href="#ai-estimator-section" onclick="navigateTo('/'); setTimeout(()=>document.getElementById('ai-estimator-section').scrollIntoView({behavior:'smooth'}),120)">AI Price Estimation</a></li>
+            <li><a href="#legal-verification-section" onclick="navigateTo('/'); setTimeout(()=>document.getElementById('legal-verification-section').scrollIntoView({behavior:'smooth'}),120)">Patta / Chitta / EC Guide</a></li>
+          </ul>
+        </div>
+
+        <div>
+          <h4 data-i18n="footerOfficesTitle">Tamil Nadu Offices</h4>
+          <ul class="footer-links" style="font-size:0.83rem;">
+            <li><strong>Chennai HQ:</strong> 48 North Usman Rd, T. Nagar, Chennai 600017</li>
+            <li><strong>Coimbatore:</strong> 112 DB Road, RS Puram, Coimbatore 641002</li>
+            <li><strong>Madurai:</strong> Plot 19, 80 Feet Rd, Anna Nagar, Madurai 625020</li>
+          </ul>
+        </div>
+
+        <div>
+          <h4 data-i18n="footerContactTitle">Connect & NRI Desk</h4>
+          <ul class="footer-links" style="font-size:0.85rem;">
+            <li>Sales Hotline: +91 44 4812 9000</li>
+            <li>NRI WhatsApp: +91 98400 77210</li>
+            <li>Email: care@skinfra.in</li>
+            <li>Hours: Mon–Sun, 9:30 AM – 7:30 PM IST</li>
+          </ul>
+        </div>
+      </div>
+
+      <div class="footer-bottom">
+        <span>© 2026 SK Infra Properties Pvt. Ltd. All Rights Reserved.</span>
+        <span>DTCP Approved • TNRERA Compliant • Patta & EC Verified</span>
+      </div>
+    </div>
+  </footer>
+
+  <!-- ==================== MODAL: ASK AI TO REFINE ==================== -->
+  <div class="modal-backdrop" id="refineModal">
+    <div class="modal-card">
+      <button type="button" class="modal-close" onclick="closeModal('refineModal')">✕</button>
+      <span class="eyebrow">AI Valuation Refiner</span>
+      <h3 style="color:var(--maroon-deep); margin-bottom:8px;">Ask AI to Refine Your Estimate</h3>
+      <p style="font-size:0.86rem; color:var(--ink-muted); margin-bottom:16px;">Add micro-location attributes or ask a specific pricing question to tighten the valuation band.</p>
+
+      <div class="form-group">
+        <label class="form-label">Plot Facing / Vastu Orientation</label>
+        <select id="refineFacing" class="form-control">
+          <option value="1.05">North / East Facing (+5% Market Demand)</option>
+          <option value="1.00">South / West Standard Facing</option>
+          <option value="1.10">Corner Plot (Two-Side Road +10%)</option>
+        </select>
+      </div>
+      <div class="form-group">
+        <label class="form-label">Approval & Gated Community Status</label>
+        <select id="refineApproval" class="form-control">
+          <option value="1.08">DTCP + TNRERA Approved Gated Layout (+8%)</option>
+          <option value="1.00">DTCP Approved Individual Plot</option>
+          <option value="0.86">Unapproved / Panchayat Layout (-14% Risk Adj.)</option>
+        </select>
+      </div>
+      <div class="form-group">
+        <label class="form-label">Ask AI Specific Question (Optional)</label>
+        <input id="refineQuestion" type="text" class="form-control" placeholder="e.g., Impact of nearby metro corridor or school?" />
+      </div>
+      <button type="button" class="btn btn-primary" style="width:100%;" onclick="applyAiRefinement()">Update AI Valuation</button>
+    </div>
+  </div>
+
+  <!-- ==================== MODAL: BOOK SITE VISIT / PROPERTY DETAIL ==================== -->
+  <div class="modal-backdrop" id="visitModal">
+    <div class="modal-card">
+      <button type="button" class="modal-close" onclick="closeModal('visitModal')">✕</button>
+      <span class="eyebrow">Complimentary Chauffeur Cab or NRI Video Tour</span>
+      <h3 style="color:var(--maroon-deep); margin-bottom:6px;" id="visitModalTitle">Book a Site Visit</h3>
+      <p style="font-size:0.86rem; color:var(--ink-muted); margin-bottom:16px;" id="visitModalContext">Property: General Consultation</p>
+
+      <form id="visitModalForm" onsubmit="submitVisitBooking(event)">
+        <div class="form-grid-2">
+          <div class="form-group">
+            <label class="form-label" for="vName">Your Name</label>
+            <input id="vName" type="text" class="form-control" required placeholder="Senthil Nathan" />
+          </div>
+          <div class="form-group">
+            <label class="form-label" for="vPhone">Phone / WhatsApp</label>
+            <input id="vPhone" type="text" class="form-control" required placeholder="+91 98XXX XXXXX" />
+          </div>
+        </div>
+        <div class="form-grid-2">
+          <div class="form-group">
+            <label class="form-label" for="vDate">Preferred Date</label>
+            <input id="vDate" type="date" class="form-control" required />
+          </div>
+          <div class="form-group">
+            <label class="form-label" for="vMode">Visit Mode</label>
+            <select id="vMode" class="form-control">
+              <option>In-Person Cab Pickup (TN)</option>
+              <option>Live Video Site Tour (NRI)</option>
+            </select>
+          </div>
+        </div>
+        <button type="submit" class="btn btn-primary" style="width:100%;">Confirm Site Visit</button>
+      </form>
+      <div class="ticket-box" id="visitTicketBox"></div>
+    </div>
+  </div>
+
+  <!-- ==================== JAVASCRIPT ==================== -->
+  <script>
+    // 1. Property Data
+    const PROPERTIES = [
+      {
+        id: 'sk-1',
+        title: 'SK Marutham Grandeur',
+        type: 'Plot',
+        location: 'Kelambakkam, OMR – Chennai',
+        area: '1,200 – 2,400 sq.ft',
+        road: '40 ft & 30 ft Blacktop',
+        price: '₹44.4L – ₹88.8L',
+        rate: '₹3,700 / sq.ft',
+        dtcp: 'DTCP 114/2025',
+        rera: 'TN/01/Layout/0248/2025',
+        progress: 92,
+        status: 'Ready for Registration',
+        colorA: '#5C1120', colorB: '#C59B48'
+      },
+      {
+        id: 'sk-2',
+        title: 'SK Kovai Heritage Villas',
+        type: 'Villa',
+        location: 'Saravanampatti – Coimbatore',
+        area: '1,950 sq.ft (3 BHK)',
+        road: '33 ft Gated Avenue',
+        price: '₹92L – ₹1.15Cr',
+        rate: 'All-Inclusive Package',
+        dtcp: 'DTCP 082/2025',
+        rera: 'TN/11/Building/0192/2025',
+        progress: 76,
+        status: 'Phase II Ongoing',
+        colorA: '#3E0914', colorB: '#8E6B2B'
+      },
+      {
+        id: 'sk-3',
+        title: 'SK Vaigai Enclave',
+        type: 'Plot',
+        location: 'Ring Road, Mattuthavani – Madurai',
+        area: '1,200 – 1,800 sq.ft',
+        road: '30 ft Blacktop',
+        price: '₹28.8L – ₹43.2L',
+        rate: '₹2,400 / sq.ft',
+        dtcp: 'DTCP 049/2025',
+        rera: 'TN/20/Layout/0114/2025',
+        progress: 100,
+        status: 'Completed & Handed Over',
+        colorA: '#6D1828', colorB: '#DFBA6B'
+      },
+      {
+        id: 'sk-4',
+        title: 'SK Cauvery Crest Apartments',
+        type: 'Apartment',
+        location: 'Thillai Nagar – Trichy',
+        area: '1,340 sq.ft (2 & 3 BHK)',
+        road: '40 ft Municipal Road',
+        price: '₹68L – ₹84L',
+        rate: '₹5,075 / sq.ft',
+        dtcp: 'DTCP / LPA Approved',
+        rera: 'TN/15/Building/0301/2025',
+        progress: 64,
+        status: 'Superstructure Complete',
+        colorA: '#4A0E1B', colorB: '#B88E40'
+      },
+      {
+        id: 'sk-5',
+        title: 'SK Hosur Tech Greens',
+        type: 'Plot',
+        location: 'Bagalur Road – Hosur',
+        area: '1,200 – 1,500 sq.ft',
+        road: '30 ft Concrete Road',
+        price: '₹33.6L – ₹42L',
+        rate: '₹2,800 / sq.ft',
+        dtcp: 'DTCP 138/2025',
+        rera: 'TN/30/Layout/0078/2025',
+        progress: 85,
+        status: 'NRI Fast-Selling',
+        colorA: '#350811', colorB: '#C59B48'
+      },
+      {
+        id: 'sk-6',
+        title: 'SK ECR Coastal Estates',
+        type: 'Land',
+        location: 'Mahabalipuram Bypass – ECR',
+        area: '4,800 sq.ft (2 Grounds)',
+        road: 'NH-332A Access',
+        price: '₹1.35Cr',
+        rate: '₹2,812 / sq.ft',
+        dtcp: 'DTCP & Patta Clear',
+        rera: 'TN/01/Layout/0310/2025',
+        progress: 100,
+        status: 'Clear Title Farm & Villa Land',
+        colorA: '#5C1120', colorB: '#9D762D'
+      }
+    ];
+
+    function makePropertyArt(prop) {
+      return `
+        <svg viewBox="0 0 400 220" width="100%" height="100%" preserveAspectRatio="xMidYMid slice">
+          <defs>
+            <linearGradient id="g-${prop.id}" x1="0" y1="0" x2="1" y2="1">
+              <stop offset="0%" stop-color="${prop.colorA}"/>
+              <stop offset="100%" stop-color="${prop.colorB}"/>
+            </linearGradient>
+          </defs>
+          <rect width="400" height="220" fill="url(#g-${prop.id})"/>
+          <path d="M0 165 Q130 140 250 158 T400 148 L400 220 L0 220 Z" fill="rgba(22, 5, 8, 0.55)"/>
+          <rect x="75" y="96" width="250" height="72" rx="4" fill="#FAF6EE" opacity="0.95"/>
+          <polygon points="62,98 200,52 338,98" fill="#3E0914" stroke="#DFBA6B" stroke-width="2"/>
+          <rect x="176" y="114" width="48" height="54" rx="22" fill="#5C1120" stroke="#C59B48" stroke-width="2"/>
+          <rect x="102" y="116" width="42" height="32" rx="3" fill="#5C1120"/>
+          <rect x="256" y="116" width="42" height="32" rx="3" fill="#5C1120"/>
+        </svg>
+      `;
+    }
+
+    function renderPropertyCard(p, showProgress = false) {
+      return `
+        <article class="property-card">
+          <div class="property-thumb">
+            ${makePropertyArt(p)}
+            <div class="property-badges">
+              <span class="badge-tag badge-dtcp">✓ ${p.dtcp}</span>
+              <span class="badge-tag badge-rera">${p.rera}</span>
+            </div>
+          </div>
+          <div class="property-body">
+            <div class="property-location">${p.location}</div>
+            <h3 class="property-title">${p.title}</h3>
+            <div class="property-specs">
+              <div><strong>Area:</strong> ${p.area}</div>
+              <div><strong>Road:</strong> ${p.road}</div>
+              <div><strong>Type:</strong> ${p.type}</div>
+              <div><strong>Rate:</strong> ${p.rate}</div>
+            </div>
+            ${showProgress ? `
+              <div style="margin-bottom:12px;">
+                <div style="display:flex; justify-content:space-between; font-size:0.78rem; font-weight:700; color:var(--maroon);">
+                  <span>${p.status}</span>
+                  <span>${p.progress}%</span>
+                </div>
+                <div class="progress-bar-wrap"><div class="progress-bar-fill" style="width:${p.progress}%;"></div></div>
+              </div>
+            ` : ''}
+            <div class="property-footer">
+              <div class="property-price">
+                <strong>${p.price}</strong>
+                <small>Patta & 30-Yr EC Verified</small>
+              </div>
+              <button type="button" class="btn btn-primary btn-sm" onclick="openVisitModal('${p.title} (${p.location})')">Book Visit</button>
+            </div>
+          </div>
+        </article>
+      `;
+    }
+
+    function renderGrids() {
+      document.getElementById('homeFeaturedGrid').innerHTML = PROPERTIES.slice(0, 3).map(p => renderPropertyCard(p, false)).join('');
+      document.getElementById('ongoingProjectsGrid').innerHTML = PROPERTIES.slice(0, 3).map(p => renderPropertyCard(p, true)).join('');
+      applyListingFilters();
+    }
+
+    // 2. Bilingual Translation Dictionary (English & தமிழ்)
+    const I18N = {
+      en: {
+        brandTagline: 'Tamil Nadu & NRI Realty',
+        navHome: 'Home',
+        navListings: 'Property Listings',
+        navPortfolio: 'Projects & Virtual Tour',
+        navContact: 'Contact Us',
+        bookVisit: 'Book Site Visit',
+        heroTitle: 'Trusted Land & Luxury Homes Across <span class="gold-accent">Tamil Nadu</span>',
+        heroSubtitle: 'Invest with total legal peace of mind. Every SK Infra villa, gated plot, and estate comes with verified Patta, Chitta, 30-year EC, DTCP approval, and RERA compliance—tailored for Tamil Nadu families and global NRI investors.',
+        exploreListings: 'Explore Verified Properties',
+        tryAiEstimator: 'AI Photo Price Estimator',
+        verifyPattaBtn: 'Verify Patta / EC',
+        metricFamilies: 'Happy Families & NRIs',
+        metricProjects: 'DTCP & RERA Layouts',
+        metricLegal: 'Clear Legal Title Record',
+        featuredEyebrow: 'Curated Tamil Nadu Portfolio',
+        featuredTitle: 'DTCP & RERA Approved Properties',
+        featuredDesc: 'Handpicked residential plots, villas, and apartments across high-growth corridors in Chennai, Coimbatore, Madurai, and Trichy.',
+        viewAllListings: 'View All Listings →',
+        aiEyebrow: 'SK Infra Smart Valuation Engine',
+        aiTitle: 'AI Photo Price Estimation',
+        aiDesc: 'Upload a site, plot, villa, or apartment photo and select optional property tags to receive an instant indicative market valuation across Tamil Nadu micro-markets.',
+        dropzoneTitle: 'Drag & drop property photo here, or click to browse',
+        dropzoneFormats: 'Supports Plots, Farm Land, Villas & Apartments (JPEG, PNG, WebP)',
+        pillTypeLabel: 'Property Type (Optional)',
+        pillDistrictLabel: 'Tamil Nadu District',
+        pillAreaLabel: 'Approximate Area',
+        pillRoadLabel: 'Road Access Width',
+        runValuationBtn: 'Calculate AI Market Valuation',
+        indicativeLabel: 'Indicative Market Value Range',
+        confidenceLabel: 'AI Valuation Confidence Score',
+        drivingFactorsLabel: 'Key Driving Property Factors',
+        aiDisclaimer: '<strong>Formal Appraisal Disclaimer:</strong> This AI-generated valuation provides an indicative market estimate based on visual characteristics, Tamil Nadu guideline trends, and selected metadata. It does not constitute a certified bank valuation or legal title report. Final pricing is subject to physical inspection, Patta/EC verification, and registered valuer assessment.',
+        askAiRefine: 'Ask AI to Refine',
+        legalEyebrow: '100% Transparent Land Due Diligence',
+        legalTitle: 'Patta, Chitta & Encumbrance Certificate (EC) Verification',
+        legalDesc: 'Verify ownership, revenue records, and 30-year encumbrance history through SK Infra’s dedicated Tamil Nadu legal verification desk—built for local buyers and overseas NRIs.',
+        step1Title: 'Submit Survey, Sub-Division & Patta Details',
+        step1Desc: 'Enter District, Taluk, Revenue Village, Survey Number, and Sub-division Number using the verification form.',
+        step2Title: 'Tamil Nilam, Chitta & A-Register Cross-Check',
+        step2Desc: 'Our legal team reconciles online Tamil Nadu e-Services Patta/Chitta, FMB sketch boundaries, and DTCP/TNRERA layout sanctions.',
+        step3Title: '30-Year EC & Certified Advocate Opinion',
+        step3Desc: 'We extract the TNREGINET Encumbrance Certificate for 30+ years and deliver a signed digital verification dossier.',
+        reqDocsTitle: 'Required Documents',
+        procTimeTitle: 'Processing Time',
+        verifyFormTitle: 'Direct Legal Verification Request',
+        verifyFormSub: 'Enter property survey details to initiate a verified Patta, Chitta & EC check.',
+        submitVerifyBtn: 'Submit for Legal Verification',
+        listingsPageTitle: 'Property Listings Across Tamil Nadu',
+        portfolioPageTitle: 'Ongoing Projects & Virtual Tour',
+        contactPageTitle: 'Contact SK Infra',
+        footerLinksTitle: 'Quick Navigation',
+        footerOfficesTitle: 'Tamil Nadu Offices',
+        footerContactTitle: 'Connect & NRI Desk'
+      },
+      ta: {
+        brandTagline: 'தமிழ்நாடு & NRI ரியல் எஸ்டேட்',
+        navHome: 'முகப்பு',
+        navListings: 'சொத்து பட்டியல்',
+        navPortfolio: 'திட்டங்கள் & மெய்நிகர் சுற்றுலா',
+        navContact: 'தொடர்பு கொள்ள',
+        bookVisit: 'நேரடி பார்வை பதிவு',
+        heroTitle: 'தமிழ்நாடு முழுவதும் நம்பகமான <span class="gold-accent">மனைகள் & இல்லங்கள்</span>',
+        heroSubtitle: 'முழுமையான சட்டப் பாதுகாப்புடன் முதலீடு செய்யுங்கள். SK Infra-வின் ஒவ்வொரு வில்லா மற்றும் மனைப் பிரிவும் பட்டா, சிட்டா, 30 ஆண்டு வில்லங்க சான்றிதழ் (EC), DTCP மற்றும் RERA அங்கீகாரத்துடன் வழங்கப்படுகிறது.',
+        exploreListings: 'அங்கீகரிக்கப்பட்ட சொத்துக்களை காண்க',
+        tryAiEstimator: 'AI புகைப்பட விலை கணிப்பு',
+        verifyPattaBtn: 'பட்டா / EC சரிபார்ப்பு',
+        metricFamilies: 'மகிழ்ச்சியான குடும்பங்கள் & NRI',
+        metricProjects: 'DTCP & RERA திட்டங்கள்',
+        metricLegal: 'தெளிவான சட்ட ஆவணங்கள்',
+        featuredEyebrow: 'சிறப்பு தமிழ்நாடு தொகுப்பு',
+        featuredTitle: 'DTCP & RERA அங்கீகாரம் பெற்ற சொத்துக்கள்',
+        featuredDesc: 'சென்னை, கோயம்புத்தூர், மதுரை மற்றும் திருச்சியில் வேகமாக வளரும் பகுதிகளில் தேர்ந்தெடுக்கப்பட்ட வீட்டு மனைகள் மற்றும் வில்லாக்கள்.',
+        viewAllListings: 'அனைத்து சொத்துக்களையும் காண்க →',
+        aiEyebrow: 'SK Infra ஸ்மார்ட் மதிப்பீட்டு இயந்திரம்',
+        aiTitle: 'AI புகைப்பட விலை கணிப்பான்',
+        aiDesc: 'உங்கள் மனை, நிலம், வில்லா அல்லது அடுக்குமாடி குடியிருப்பின் புகைப்படத்தை பதிவேற்றி உடனடி சந்தை மதிப்பீட்டைப் பெறுங்கள்.',
+        dropzoneTitle: 'சொத்து புகைப்படத்தை இங்கே இழுத்து விடவும் அல்லது கிளிக் செய்யவும்',
+        dropzoneFormats: 'மனை, நிலம், வில்லா & அடுக்குமாடி புகைப்படங்கள் (JPEG, PNG, WebP)',
+        pillTypeLabel: 'சொத்து வகை (விருப்பம்)',
+        pillDistrictLabel: 'தமிழ்நாடு மாவட்டம்',
+        pillAreaLabel: 'தோராய பரப்பளவு',
+        pillRoadLabel: 'சாலை வசதி அகலம்',
+        runValuationBtn: 'AI சந்தை மதிப்பை கணக்கிடு',
+        indicativeLabel: 'தோராய சந்தை மதிப்பு வரம்பு',
+        confidenceLabel: 'AI மதிப்பீட்டு நம்பகத்தன்மை',
+        drivingFactorsLabel: 'மதிப்பை நிர்ணயிக்கும் முக்கிய காரணிகள்',
+        aiDisclaimer: '<strong>மதிப்பீட்டு அறிவிப்பு:</strong> இந்த AI மதிப்பீடு புகைப்படம் மற்றும் தமிழ்நாடு சந்தை தரவுகளின் அடிப்படையில் கணக்கிடப்பட்ட தோராய மதிப்பாகும். இது வங்கி மதிப்பீடு அல்லது சட்ட சான்றிதழ் அல்ல. இறுதி விலை நேரடி ஆய்வு மற்றும் பட்டா/EC சரிபார்ப்புக்கு உட்பட்டது.',
+        askAiRefine: 'AI மூலம் துல்லியமாக்குக',
+        legalEyebrow: '100% வெளிப்படையான நில ஆவண ஆய்வு',
+        legalTitle: 'பட்டா, சிட்டா மற்றும் வில்லங்க சான்றிதழ் (EC) சரிபார்ப்பு',
+        legalDesc: 'உரிமையாளர் விவரம், வருவாய் ஆவணங்கள் மற்றும் 30 ஆண்டு வில்லங்க பதிவை SK Infra சட்டக் குழுவின் மூலம் எளிதாக சரிபார்க்கவும்.',
+        step1Title: 'சர்வே எண், உட்பிரிவு & பட்டா விவரங்களை உள்ளிடவும்',
+        step1Desc: 'மாவட்டம், தாலுகா, கிராமம், சர்வே எண் மற்றும் உட்பிரிவு எண்ணை படிவத்தில் பதிவு செய்யவும்.',
+        step2Title: 'தமிழ் நிலம், சிட்டா & அ-பதிவேடு ஒப்பீடு',
+        step2Desc: 'எங்கள் சட்ட வல்லுநர்கள் தமிழக அரசின் e-Services பட்டா/சிட்டா, FMB வரைபடம் மற்றும் DTCP அனுமதியை சரிபார்ப்பார்கள்.',
+        step3Title: '30 ஆண்டு EC & வழக்கறிஞர் சட்ட கருத்து',
+        step3Desc: 'TNREGINET மூலம் 30+ ஆண்டு வில்லங்க சான்றிதழை பெற்று கையொப்பமிட்ட டிஜிட்டல் அறிக்கையை வழங்குவோம்.',
+        reqDocsTitle: 'தேவையான ஆவணங்கள்',
+        procTimeTitle: 'செயலாக்க நேரம்',
+        verifyFormTitle: 'நேரடி சட்ட சரிபார்ப்பு விண்ணப்பம்',
+        verifyFormSub: 'பட்டா, சிட்டா & EC சரிபார்ப்பைத் தொடங்க நிலத்தின் சர்வே விவரங்களை உள்ளிடவும்.',
+        submitVerifyBtn: 'சரிபார்ப்புக்கு சமர்ப்பிக்கவும்',
+        listingsPageTitle: 'தமிழ்நாடு முழுவதும் உள்ள சொத்துக்கள்',
+        portfolioPageTitle: 'நடைபெறும் திட்டங்கள் & 360° மெய்நிகர் சுற்றுலா',
+        contactPageTitle: 'SK Infra-வை தொடர்பு கொள்ள',
+        footerLinksTitle: 'விரைவு இணைப்புகள்',
+        footerOfficesTitle: 'தமிழ்நாடு அலுவலகங்கள்',
+        footerContactTitle: 'தொடர்பு & NRI பிரிவு'
+      }
+    };
+
+    function setLanguage(lang) {
+      document.documentElement.lang = lang;
+      document.getElementById('btnLangTa').classList.toggle('active', lang === 'ta');
+      document.getElementById('btnLangEn').classList.toggle('active', lang === 'en');
+      const dict = I18N[lang];
+      document.querySelectorAll('[data-i18n]').forEach(el => {
+        const key = el.getAttribute('data-i18n');
+        if (dict[key]) el.innerHTML = dict[key];
+      });
+    }
+
+    document.getElementById('btnLangTa').addEventListener('click', () => setLanguage('ta'));
+    document.getElementById('btnLangEn').addEventListener('click', () => setLanguage('en'));
+
+    // 3. Client-Side Routing (/, /listings, /portfolio, /contact)
+    const ROUTE_MAP = {
+      '/': 'view-home',
+      '/listings': 'view-listings',
+      '/portfolio': 'view-portfolio',
+      '/contact': 'view-contact'
+    };
+
+    function navigateTo(path, push = true) {
+      const normalized = ROUTE_MAP[path] ? path : '/';
+      document.querySelectorAll('.route-view').forEach(v => v.classList.remove('active'));
+      document.getElementById(ROUTE_MAP[normalized]).classList.add('active');
+
+      document.querySelectorAll('.nav-link').forEach(link => {
+        link.classList.toggle('active', link.getAttribute('data-route') === normalized);
+      });
+
+      document.getElementById('mobileDrawer').classList.remove('open');
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+
+      if (push && location.protocol.startsWith('http')) {
+        history.pushState({ path: normalized }, '', normalized);
+      }
+    }
+
+    document.querySelectorAll('[data-route]').forEach(el => {
+      el.addEventListener('click', e => {
+        e.preventDefault();
+        navigateTo(el.getAttribute('data-route'), true);
+      });
+    });
+
+    window.addEventListener('popstate', () => {
+      navigateTo(location.pathname, false);
+    });
+
+    document.getElementById('mobileMenuBtn').addEventListener('click', () => {
+      document.getElementById('mobileDrawer').classList.toggle('open');
+    });
+
+    window.addEventListener('scroll', () => {
+      document.getElementById('mainNavbar').classList.toggle('scrolled', window.scrollY > 12);
+    });
+
+    // 4. Listings Filters
+    let activeListingFilter = 'all';
+    document.getElementById('listingFilterPills').addEventListener('click', e => {
+      const btn = e.target.closest('.pill-btn');
+      if (!btn) return;
+      document.querySelectorAll('#listingFilterPills .pill-btn').forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+      activeListingFilter = btn.dataset.filter;
+      applyListingFilters();
+    });
+
+    document.getElementById('listingSearchInput').addEventListener('input', applyListingFilters);
+
+    function applyListingFilters() {
+      const q = (document.getElementById('listingSearchInput').value || '').toLowerCase();
+      const filtered = PROPERTIES.filter(p => {
+        const typeMatch = activeListingFilter === 'all' || p.type === activeListingFilter;
+        const textMatch = !q || p.title.toLowerCase().includes(q) || p.location.toLowerCase().includes(q) || p.dtcp.toLowerCase().includes(q);
+        return typeMatch && textMatch;
+      });
+      const grid = document.getElementById('allListingsGrid');
+      grid.innerHTML = filtered.length
+        ? filtered.map(p => renderPropertyCard(p, false)).join('')
+        : `<div class="card-panel" style="grid-column:1/-1; text-align:center;">No properties matched your filter. Try clearing the search box.</div>`;
+    }
+
+    // 5. AI Photo Price Estimation Engine
+    const aiState = {
+      hasPhoto: false,
+      photoName: '',
+      propertyType: 'Residential Plot',
+      district: 'Chennai / Chengalpattu',
+      area: '1200 sq.ft',
+      road: '30 ft Blacktop',
+      facingFactor: 1.0,
+      approvalFactor: 1.0,
+      questionNote: ''
+    };
+
+    const BASE_RATE_BY_DISTRICT = {
+      'Chennai / Chengalpattu': 3750,
+      'Coimbatore': 3100,
+      'Madurai': 2350,
+      'Trichy': 2450,
+      'Hosur': 2800
+    };
+
+    const TYPE_MULTIPLIER = {
+      'Residential Plot': 1.0,
+      'Land / Acreage': 0.82,
+      'Independent Villa': 1.85,
+      'Apartment': 1.48
+    };
+
+    const AREA_SQFT = {
+      '800 sq.ft': 800,
+      '1200 sq.ft': 1200,
+      '1800 sq.ft': 1800,
+      '2400 sq.ft': 2400
+    };
+
+    const ROAD_MULTIPLIER = {
+      '20 ft Street': 0.92,
+      '30 ft Blacktop': 1.0,
+      '40 ft Avenue': 1.12,
+      'NH / SH Highway': 1.24
+    };
+
+    document.querySelectorAll('.selector-pills').forEach(group => {
+      group.addEventListener('click', e => {
+        const pill = e.target.closest('.meta-pill');
+        if (!pill) return;
+        group.querySelectorAll('.meta-pill').forEach(p => p.classList.remove('selected'));
+        pill.classList.add('selected');
+        aiState[group.dataset.group] = pill.dataset.value;
+        runAiValuation();
+      });
+    });
+
+    const dropzone = document.getElementById('aiDropzone');
+    const fileInput = document.getElementById('aiFileInput');
+
+    dropzone.addEventListener('click', () => fileInput.click());
+    dropzone.addEventListener('dragover', e => { e.preventDefault(); dropzone.classList.add('dragover'); });
+    dropzone.addEventListener('dragleave', () => dropzone.classList.remove('dragover'));
+    dropzone.addEventListener('drop', e => {
+      e.preventDefault();
+      dropzone.classList.remove('dragover');
+      if (e.dataTransfer.files[0]) handlePhotoUpload(e.dataTransfer.files[0]);
+    });
+    fileInput.addEventListener('change', e => {
+      if (e.target.files[0]) handlePhotoUpload(e.target.files[0]);
+    });
+
+    function handlePhotoUpload(file) {
+      const valid = ['image/jpeg', 'image/png', 'image/webp'];
+      if (!valid.includes(file.type)) {
+        alert('Please upload a JPEG, PNG, or WebP property photo.');
+        return;
+      }
+      const reader = new FileReader();
+      reader.onload = ev => {
+        aiState.hasPhoto = true;
+        aiState.photoName = file.name;
+        document.getElementById('uploadPreviewImg').src = ev.target.result;
+        document.getElementById('uploadFileName').textContent = file.name;
+        document.getElementById('uploadFileMeta').textContent = `${(file.size / 1024).toFixed(0)} KB • Visual street & structure cues indexed`;
+        document.getElementById('uploadPreviewWrap').classList.add('visible');
+        runAiValuation();
+      };
+      reader.readAsDataURL(file);
+    }
+
+    function loadSamplePhoto(kind) {
+      const svgMap = {
+        plot: { name: 'omr-gated-plot.webp', bg: '#5C1120', label: 'OMR Gated Plot', type: 'Residential Plot', dist: 'Chennai / Chengalpattu' },
+        villa: { name: 'coimbatore-heritage-villa.jpg', bg: '#3E0914', label: 'Coimbatore Villa', type: 'Independent Villa', dist: 'Coimbatore' },
+        land: { name: 'madurai-highway-land.png', bg: '#2A4D36', label: 'Madurai Highway Land', type: 'Land / Acreage', dist: 'Madurai' }
+      };
+      const cfg = svgMap[kind];
+      const svgUri = 'data:image/svg+xml;utf8,' + encodeURIComponent(
+        `<svg xmlns="http://www.w3.org/2000/svg" width="320" height="220"><rect width="320" height="220" fill="${cfg.bg}"/><rect x="35" y="130" width="250" height="60" fill="#DFBA6B" opacity="0.28"/><text x="160" y="105" fill="#FAF6EE" font-family="sans-serif" font-size="18" font-weight="bold" text-anchor="middle">${cfg.label}</text></svg>`
+      );
+      aiState.hasPhoto = true;
+      aiState.photoName = cfg.name;
+      aiState.propertyType = cfg.type;
+      aiState.district = cfg.dist;
+      syncMetaPills('propertyType', cfg.type);
+      syncMetaPills('district', cfg.dist);
+
+      document.getElementById('uploadPreviewImg').src = svgUri;
+      document.getElementById('uploadFileName').textContent = cfg.name;
+      document.getElementById('uploadFileMeta').textContent = 'Sample Property Loaded • Visual features extracted';
+      document.getElementById('uploadPreviewWrap').classList.add('visible');
+      runAiValuation();
+    }
+
+    function syncMetaPills(groupName, value) {
+      const grp = document.querySelector(`.selector-pills[data-group="${groupName}"]`);
+      if (!grp) return;
+      grp.querySelectorAll('.meta-pill').forEach(p => p.classList.toggle('selected', p.dataset.value === value));
+    }
+
+    function clearUploadedPhoto() {
+      aiState.hasPhoto = false;
+      aiState.photoName = '';
+      fileInput.value = '';
+      document.getElementById('uploadPreviewWrap').classList.remove('visible');
+      runAiValuation();
+    }
+
+    function formatInrShort(rupees) {
+      if (rupees >= 10000000) {
+        return `₹${(rupees / 10000000).toFixed(2)}Cr`;
+      }
+      return `₹${Math.round(rupees / 100000)}L`;
+    }
+
+    function runAiValuation() {
+      const statusPill = document.getElementById('aiStatusPill');
+      statusPill.textContent = '⟳ Analyzing photo & TN micro-market data...';
+
+      setTimeout(() => {
+        const baseRate = BASE_RATE_BY_DISTRICT[aiState.district] || 3000;
+        const typeMult = TYPE_MULTIPLIER[aiState.propertyType] || 1.0;
+        const sqft = AREA_SQFT[aiState.area] || 1200;
+        const roadMult = ROAD_MULTIPLIER[aiState.road] || 1.0;
+
+        const midTotal = baseRate * sqft * typeMult * roadMult * aiState.facingFactor * aiState.approvalFactor;
+        const lowTotal = midTotal * 0.93;
+        const highTotal = midTotal * 1.07;
+        const effRateLow = Math.round(lowTotal / sqft);
+        const effRateHigh = Math.round(highTotal / sqft);
+        const usdLow = Math.round(lowTotal / 84000);
+        const usdHigh = Math.round(highTotal / 84000);
+
+        const confidence = Math.min(96, 78 + (aiState.hasPhoto ? 10 : 0) + (aiState.facingFactor !== 1 ? 4 : 0) + (aiState.approvalFactor !== 1 ? 4 : 0));
+
+        statusPill.textContent = aiState.hasPhoto ? `✓ Photo Analyzed: ${aiState.photoName}` : '● AI Estimate (Upload photo for higher precision)';
+        document.getElementById('aiValuationRange').textContent = `${formatInrShort(lowTotal)} – ${formatInrShort(highTotal)} INR`;
+        document.getElementById('aiValuationSub').textContent = `Approx. ₹${effRateLow.toLocaleString('en-IN')} – ₹${effRateHigh.toLocaleString('en-IN')} / sq.ft • ~$${usdLow}K – $${usdHigh}K USD (NRI Ref.)`;
+        document.getElementById('aiConfidenceText').textContent = `${confidence}% ${confidence >= 86 ? 'High' : 'Moderate'} Confidence`;
+        document.getElementById('aiConfidenceBar').style.width = `${confidence}%`;
+
+        document.getElementById('factorSize').textContent = `${aiState.area} (${aiState.propertyType})`;
+        document.getElementById('factorLocation').textContent = `${aiState.district} Growth Zone`;
+        document.getElementById('factorRoad').textContent = aiState.road;
+        document.getElementById('factorApproval').textContent = aiState.questionNote
+          ? `Refined: ${aiState.questionNote.slice(0, 32)}...`
+          : (aiState.approvalFactor >= 1 ? 'DTCP & RERA Benchmark' : 'Risk-Adjusted Unapproved');
+      }, 220);
+    }
+
+    // Refine & Visit Modals
+    function openRefineModal() {
+      document.getElementById('refineModal').classList.add('open');
+    }
+
+    function applyAiRefinement() {
+      aiState.facingFactor = parseFloat(document.getElementById('refineFacing').value);
+      aiState.approvalFactor = parseFloat(document.getElementById('refineApproval').value);
+      aiState.questionNote = document.getElementById('refineQuestion').value.trim();
+      closeModal('refineModal');
+      runAiValuation();
+    }
+
+    function openVisitModal(contextLabel) {
+      document.getElementById('visitModalContext').textContent = `Property / Context: ${contextLabel}`;
+      document.getElementById('visitTicketBox').classList.remove('visible');
+      document.getElementById('visitModalForm').style.display = 'block';
+      document.getElementById('visitModal').classList.add('open');
+    }
+
+    function closeModal(id) {
+      document.getElementById(id).classList.remove('open');
+    }
+
+    function submitVisitBooking(e) {
+      e.preventDefault();
+      const name = document.getElementById('vName').value;
+      const date = document.getElementById('vDate').value;
+      const mode = document.getElementById('vMode').value;
+      const refId = 'SKV-' + Math.floor(100000 + Math.random() * 900000);
+      const box = document.getElementById('visitTicketBox');
+      box.innerHTML = `<strong>✓ Site Visit Confirmed (${refId})</strong><br/>Thank you, ${name}. Scheduled for <strong>${date}</strong> via <strong>${mode}</strong>. Our relationship manager will WhatsApp your itinerary shortly.`;
+      box.classList.add('visible');
+      document.getElementById('visitModalForm').style.display = 'none';
+    }
+
+    // 6. Legal Verification Form Submission
+    function submitLegalVerification(e) {
+      e.preventDefault();
+      const dist = document.getElementById('lvDistrict').value;
+      const taluk = document.getElementById('lvTaluk').value;
+      const survey = document.getElementById('lvSurvey').value;
+      const name = document.getElementById('lvName').value;
+      const checked = Array.from(document.querySelectorAll('#legalVerifyForm input[type="checkbox"]:checked')).map(c => c.value).join(', ');
+      const ref = 'SK-LGL-' + Math.floor(10000 + Math.random() * 90000);
+
+      const box = document.getElementById('legalTicketBox');
+      box.innerHTML = `
+        <strong>✓ Legal Verification Ticket Created: ${ref}</strong><br/>
+        <strong>Applicant:</strong> ${name} • <strong>Survey:</strong> ${survey}, ${taluk}, ${dist}<br/>
+        <strong>Scope:</strong> ${checked || 'Patta & EC'}<br/>
+        <strong>Next Step:</strong> Preliminary Tamil Nilam / TNREGINET report will be dispatched within 2 hours.
+      `;
+      box.classList.add('visible');
+      e.target.reset();
+    }
+
+    // 7. Virtual Tour Scene Switcher
+    const TOUR_SCENES = [
+      {
+        title: 'SK Marutham Grandeur — Grand Entrance Arch',
+        tag: 'CAM 01 • 40ft Blacktop Avenue',
+        skyA: '#3E0914', skyB: '#C59B48', ground: '#241517', accent: '#DFBA6B', label: 'GRAND ENTRANCE & SECURITY PLAZA'
+      },
+      {
+        title: 'Model Chettinad Heritage Villa — Living & Courtyard',
+        tag: 'CAM 02 • 1,950 sq.ft 3BHK Villa',
+        skyA: '#5C1120', skyB: '#DFBA6B', ground: '#3A2318', accent: '#FAF6EE', label: 'CHETTINAD COURTYARD & TEAK FINISH'
+      },
+      {
+        title: 'Clubhouse, Temple Park & Senior Walkways',
+        tag: 'CAM 03 • 18,000 sq.ft Green Park',
+        skyA: '#1C3E2B', skyB: '#C59B48', ground: '#152B1E', accent: '#DFBA6B', label: 'LANDSCAPED PARK & AMPHITHEATER'
+      },
+      {
+        title: 'Survey-Marked DTCP Plots & Sweet Water Zone',
+        tag: 'CAM 04 • Corner & East-Facing Plots',
+        skyA: '#4A0E1B', skyB: '#8E6B2B', ground: '#2E1E16', accent: '#50C878', label: 'CLEAR SURVEY BOUNDARY STONES'
+      }
+    ];
+
+    function switchTourScene(idx, btnEl) {
+      const s = TOUR_SCENES[idx];
+      document.getElementById('tourSceneTitle').textContent = s.title;
+      document.getElementById('tourHudTag').textContent = s.tag;
+      document.querySelectorAll('.scene-btn').forEach(b => b.classList.remove('active'));
+      if (btnEl) btnEl.classList.add('active');
+
+      document.getElementById('tourCanvasSvg').innerHTML = `
+        <defs>
+          <linearGradient id="tourSky" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0%" stop-color="${s.skyA}"/>
+            <stop offset="100%" stop-color="${s.skyB}"/>
+          </linearGradient>
+        </defs>
+        <rect width="800" height="420" fill="url(#tourSky)"/>
+        <rect y="275" width="800" height="145" fill="${s.ground}"/>
+        <polygon points="180,420 340,275 460,275 620,420" fill="#2A2426"/>
+        <line x1="400" y1="280" x2="400" y2="415" stroke="${s.accent}" stroke-width="4" stroke-dasharray="14 10"/>
+        <rect x="235" y="135" width="330" height="140" rx="6" fill="#FAF6EE" opacity="0.93"/>
+        <polygon points="215,138 400,65 585,138" fill="#3E0914" stroke="#DFBA6B" stroke-width="3"/>
+        <rect x="355" y="175" width="90" height="100" rx="44" fill="#5C1120" stroke="#C59B48" stroke-width="3"/>
+        <text x="400" y="345" fill="#DFBA6B" font-family="sans-serif" font-size="16" font-weight="bold" text-anchor="middle">${s.label}</text>
+      `;
+    }
+
+    function alertHotspot(msg) {
+      document.getElementById('tourHotspotNote').innerHTML = `<strong style="color:#FFFDF8;">Spec Highlight:</strong> ${msg}`;
+    }
+
+    // 8. Contact Form Submission
+    function submitContactForm(e) {
+      e.preventDefault();
+      const name = document.getElementById('cName').value;
+      const city = document.getElementById('cCity').value;
+      const buyer = document.querySelector('input[name="buyerType"]:checked').value;
+      const box = document.getElementById('contactSuccessBox');
+      box.innerHTML = `<strong>✓ Inquiry Received!</strong> Thank you, ${name} (${buyer}). Our <strong>${city}</strong> advisor will reach out within 30 minutes.`;
+      box.classList.add('visible');
+      e.target.reset();
+    }
+
+    // Initialize
+    renderGrids();
+    switchTourScene(0, document.querySelector('.scene-btn'));
+    runAiValuation();
+    if (ROUTE_MAP[location.pathname]) {
+      navigateTo(location.pathname, false);
+    }
+  </script>
+</body>
+</html>
+```
